@@ -473,6 +473,7 @@ body.apresentacao .internal{display:none!important}
 .lc-parc{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface-2)}.lc-steps{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lc-steps>div{display:flex;flex-direction:column;gap:4px}.lc-steps span{font-size:13px;color:var(--muted)}.stp{display:flex;align-items:center;gap:6px}.stp input{width:56px;text-align:center;font-weight:700}.stp .iconbtn{font-size:20px;font-weight:700}
 .fin-pag{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:-4px}.fin-pp select{padding-right:6px}
 .ig-esc{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}.ig-th{padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;background:var(--surface-2);aspect-ratio:1}.ig-th img{width:100%;height:100%;object-fit:cover;display:block}.ig-th.on{border-color:var(--accent)}
+.os-sign.so1{grid-template-columns:minmax(0,320px);justify-content:center}
 .cep-q{background:var(--surface-2,#f4f6fa);border:1px solid var(--line);border-radius:var(--r);padding:10px}.cep-res{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:320px;overflow:auto}.cep-i{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer}.cep-i.seu{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--surface))}.cep-i:hover{border-color:var(--brand,#1b4fa0)}
 .ass-imp{display:grid;grid-template-columns:2fr 1.4fr 1fr;gap:24px;margin-top:46px}.ass-imp>div{display:flex;flex-direction:column;gap:6px}.ass-imp i{display:block;border-top:1px solid var(--paper-ink)}.ass-imp span{font-size:12px;color:var(--paper-muted)}
 .ig-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
@@ -2629,8 +2630,10 @@ function osHTML(o,opc={}){
       ${o.titulo&&o.tipo!=='os'?`<div><div class="pp-k">Projeto</div><div style="font-weight:600">${esc(o.titulo)}</div></div>`:''}
       ${o.motivo?`<div><div class="pp-k">Motivo do chamado</div><div class="os-obs">${esc(o.motivo)}</div></div>`:''}
       ${(()=>{const t=calc(o),cobra=o.tipo==='os'&&t.total>0;
-        const assin=`<div class="os-sign"><div class="os-sign-c">${assTec?`<img src="${assTec}" alt="">`:''}<div class="rc-line"><b>${esc(g.tecnico||e.responsavel||e.nome)}</b><span>Técnico · ${esc(e.nome)}</span></div></div>
-          <div class="os-sign-c">${g.assCli?`<img src="${g.assCli}" alt="">`:''}<div class="rc-line"><b>${esc(g.assCliNome||c.nome||'Cliente')}</b><span>Serviço executado conforme esta OS</span></div></div></div>`;
+        // Campo do cliente: aparece se ele assinou ou se marcou "deixar espaço para o cliente assinar" (g.espacoCli). Sem isso, só a assinatura do técnico.
+        const cliAss=!!(g.assCli||g.espacoCli);
+        const assin=`<div class="os-sign ${cliAss?'':'so1'}"><div class="os-sign-c">${assTec?`<img src="${assTec}" alt="">`:''}<div class="rc-line"><b>${esc(g.tecnico||e.responsavel||e.nome)}</b><span>Técnico · ${esc(e.nome)}</span></div></div>
+          ${cliAss?`<div class="os-sign-c">${g.assCli?`<img src="${g.assCli}" alt="">`:''}<div class="rc-line"><b>${esc(g.assCliNome||c.nome||'Cliente')}</b><span>Serviço executado conforme esta OS</span></div></div>`:''}</div>`;
         const relat=g.relatorio?`<div><div class="pp-cat">Serviço executado</div><div class="os-obs" style="margin-top:8px">${esc(g.relatorio)}</div></div>`:'';
         const obsH=obs?`<div><div class="pp-k">Observações</div><div class="os-obs">${esc(obs)}</div></div>`:'';
         const fotosH=fotos('Fotos antes do serviço',fo.antes)+fotos('Fotos depois do serviço',fo.depois);
@@ -2777,8 +2780,9 @@ function vOS(app){
   <section class="panel"><h2 class="h2">Assinaturas</h2>
     <div class="os-ass">
       <div class="os-ass-c"><span class="hint">Técnico</span>${assTec?`<img src="${assTec}" alt="Assinatura do técnico">`:'<div class="os-ass-v">Sem assinatura</div>'}<b>${esc(g.tecnico||e.responsavel||e.nome)}</b><button class="btn sm" id="os_atec">${g.assTec?'Assinar de novo':'Assinar'}</button></div>
-      <div class="os-ass-c"><span class="hint">Cliente</span>${g.assCli?`<img src="${g.assCli}" alt="Assinatura do cliente">`:'<div class="os-ass-v">Sem assinatura</div>'}<b>${esc(g.assCliNome||c.nome||'Cliente')}</b><button class="btn sm ${g.assCli?'':'primary'}" id="os_acli">${g.assCli?'Assinar de novo':'Cliente assina'}</button></div>
-    </div></section>
+      <div class="os-ass-c"><span class="hint">Cliente</span>${g.assCli?`<img src="${g.assCli}" alt="Assinatura do cliente">`:'<div class="os-ass-v">Sem assinatura</div>'}<b>${esc(g.assCliNome||c.nome||'Cliente')}</b><button class="btn sm" id="os_acli">${g.assCli?'Assinar de novo':'Cliente assina'}</button>${g.assCli?'<button class="linkbtn" id="os_dcli" style="font-size:12.5px">Tirar assinatura</button>':''}</div>
+    </div>
+    ${g.assCli?'':`<label class="chk" style="display:flex;margin-top:4px"><input type="checkbox" id="os_ecli" ${g.espacoCli?'checked':''}> <span>Deixar espaço para o cliente assinar no PDF <span class="hint">(desmarcado: a OS sai só com a sua assinatura)</span></span></label>`}</section>
   <div class="actions"><button class="btn" id="ox_ver">${svg(UI.dl)}Ver OS em PDF</button><button class="btn" id="ox_wa">Enviar ao cliente</button>${o.status==='concluido'?'':`<button class="btn primary" id="os_ok">Concluir instalação</button>`}</div>`;
   const $=id=>app.querySelector('#'+id),erro=()=>toast('Não foi possível salvar. Confira a internet e tente de novo.');
   app.querySelectorAll('img[data-foto]').forEach(im=>{const [t,i]=im.dataset.foto.split(':');const f=fo[t][+i];const v=fotoSync(f);if(v)im.src=v;else if(sb&&f.p)fotoSrc(f).then(u=>{im.src=u}).catch(()=>{im.alt='Foto não carregou'})});
@@ -2794,6 +2798,8 @@ function vOS(app){
   if($('os_hr'))$('os_hr').onclick=()=>horariosSheet(o);
   $('os_rel').addEventListener('change',e=>salvarAgenda(o,{relatorio:e.target.value.trim()}).then(()=>toast('Relatório salvo'),erro));
   $('os_atec').onclick=()=>assinarSheet('Assinatura do técnico','',null,png=>salvarAgenda(o,{assTec:png}));
+  if($('os_ecli'))$('os_ecli').onchange=e=>salvarAgenda(o,{espacoCli:e.target.checked});
+  if($('os_dcli'))$('os_dcli').onclick=()=>confirmSheet('Tirar a assinatura do cliente?','A OS volta a sair só com a sua assinatura.','Tirar',()=>salvarAgenda(o,{assCli:'',assCliNome:'',assCliEm:''}));
   $('os_acli').onclick=()=>assinarSheet('Assinatura do cliente','Nome de quem está assinando',g.assCliNome||c.nome,(png,nome)=>salvarAgenda(o,{assCli:png,assCliNome:nome,assCliEm:new Date().toISOString()}));
   $('ox_ver').onclick=()=>verOS(o);
   $('ox_wa').onclick=()=>verOS(o);
