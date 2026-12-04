@@ -1891,6 +1891,8 @@ function vAjustes(app){
     ${db?'':`<p class="note" style="margin-top:0">Os dados ficam guardados só neste navegador. Exporte um backup de vez em quando e use “Restaurar backup” para levar os dados a outro aparelho.</p>`}
     <input type="file" id="e_bkfile" accept=".json,application/json" hidden>
     <div class="row" style="justify-content:flex-end"><button class="btn" id="e_bkin" type="button">Restaurar backup</button><button class="btn primary" id="e_bkout" type="button">Exportar backup</button></div>
+    <p class="hint" style="margin:0">O backup guarda os dados, mas não as fotos. Para guardar as fotos e os comprovantes, baixe o .zip abaixo de vez em quando.</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="e_zipf" type="button">${svg(UI.dl)}Baixar todas as fotos (.zip)</button></div>
   </section>
   ${sb?`<div><h2 class="h2">Conta</h2></div>
   <section class="panel"><p style="margin:0">Conectado como <b id="e_conta"></b>. Os dados ficam salvos na nuvem e aparecem em qualquer aparelho em que você entrar.</p>
@@ -1927,6 +1929,7 @@ function vAjustes(app){
   })();
   pinSecaoLigar(app);
   if(sb){sb.auth.getSession().then(r=>{const u=r.data.session&&r.data.session.user;if(u&&$('e_conta'))$('e_conta').textContent=u.email}).catch(()=>{});$('e_sair').onclick=()=>sb.auth.signOut()}
+  $('e_zipf').onclick=baixarFotosSheet;
   $('e_bkout').onclick=async()=>{
     const bk={...Object.fromEntries(COLS.map(c=>[c,S[c]])),empresa:S.empresa};
     if(await baixar(`backup-daylintech-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(bk,null,2),'application/json'))toast('Backup exportado. Guarde o arquivo em lugar seguro.');
@@ -4070,6 +4073,58 @@ function pagarFatura(c,ym,l){if(!c)return;const f=faturaInfo(c,ym),n=!l;l=l||{id
     $('pf_ok').onclick=async()=>{const v=num($('pf_v').value);if(!(v>0)){toast('Informe o valor pago.');return}let anexos=l.anexos||[];try{anexos=await wf.salvar(l.id,'fin')}catch(e){toast('Não foi possível enviar o comprovante.');return}
       if(await salvarOp('lancamentos',{...l,valor:v,data:$('pf_d').value||hojeISO(),contaId:lerConta($('pf_c')),anexos,atualizadoEm:new Date().toISOString()},n?'Fatura paga':'Pagamento salvo'))closeSheet()};
     if($('pf_del'))$('pf_del').onclick=()=>confirmSheet('Excluir este pagamento?','A fatura volta a ficar em aberto.','Excluir',async()=>{try{await store.remove('lancamentos',l.id);toast('Pagamento excluído')}catch(e){toast('Não foi possível excluir.')}})})}
+/* ---------- Baixar todas as fotos (.zip) — Empresa → Backup ----------
+   Junta fotos e comprovantes de todo o app em pastas e gera um .zip no próprio aparelho (sem compressão: JPEG já é
+   comprimido). O backup .json não leva as fotos (só o endereço delas no Storage), então este é o backup dos arquivos. */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function zipBlob(arqs){const enc=new TextEncoder(),partes=[],central=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  arqs.forEach(({nome,dados})=>{const n=enc.encode(nome),crc=crc32(dados),h=new DataView(new ArrayBuffer(30));
+    [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,tm,2],[12,dt,2],[14,crc,4],[18,dados.length,4],[22,dados.length,4],[26,n.length,2],[28,0,2]].forEach(([o,v,s])=>s===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+    partes.push(h.buffer,n,dados);const c=new DataView(new ArrayBuffer(46));
+    [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,tm,2],[14,dt,2],[16,crc,4],[20,dados.length,4],[24,dados.length,4],[28,n.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]].forEach(([o,v,s])=>s===4?c.setUint32(o,v,true):c.setUint16(o,v,true));
+    central.push(c.buffer,n);off+=30+n.length+dados.length});
+  const tam=central.reduce((t,x)=>t+(x.byteLength||x.length),0),fim=new DataView(new ArrayBuffer(22));
+  [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,arqs.length,2],[10,arqs.length,2],[12,tam,4],[16,off,4],[20,0,2]].forEach(([o,v,s])=>s===4?fim.setUint32(o,v,true):fim.setUint16(o,v,true));
+  return new Blob([...partes,...central,fim.buffer],{type:'application/zip'})}
+const nomeArqZ=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[\\/:*?"<>|#%]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'sem nome';
+// Lista o que existe: [{grupo, pasta, nome, ref ({p}|{d}|{g:caminho na galeria}), video}]
+function fotosDoApp(){const L=[],add=(grupo,pasta,base,lista,extra={})=>(lista||[]).forEach((f,i)=>{if(f&&(f.p||f.d||f.g))L.push({grupo,pasta,nome:`${base}${(lista.length>1?'-'+(i+1):'')}`,ref:f,...extra})});
+  S.orcamentos.forEach(o=>{const id=`${o.tipo==='os'?'OS':'Orc'} ${nOrc(o.numero)} - ${nomeArqZ(cliNome(o))}`,fo=(o.agenda||{}).fotos||{};
+    add('os',`OS/${id}`,'antes',fo.antes);add('os',`OS/${id}`,'depois',fo.depois);
+    (o.projeto&&o.projeto.pontos||[]).forEach((pt,i)=>add('os',`Projetos de cameras/${id}`,nomeArqZ(pt.nome||'area '+(i+1)),[pt.foto]));
+    if(o.pgto&&!o.pgto.parcelado)add('fin',`Financeiro/Recebimentos`,`${(o.pgto.data||'').slice(0,10)} ${id}`,o.pgto.anexos);
+    parcPagas(o).forEach(pc=>add('fin',`Financeiro/Recebimentos`,`${pc.pago.data} ${id} parcela ${pc.n}`,pc.pago.anexos))});
+  (S.lancamentos||[]).forEach(l=>add('fin',`Financeiro/${String(l.data||'').slice(0,7)}`,`${l.data||''} ${nomeArqZ(l.desc||l.fornecedor||catNomeFin(l.cat))}`,l.anexos));
+  (S.compras||[]).forEach(c=>add('fin',`Financeiro/Compras`,`${c.compradoEm||''} ${nomeArqZ(c.nome)}`,c.anexos));
+  Object.entries((fiscal().das)||{}).forEach(([ym,r])=>add('fin',`Financeiro/Impostos`,`DAS ${ym}`,r.anexos));
+  (S.pagequipe||[]).forEach(g=>add('fin',`Equipe/${nomeArqZ(eqPessoa(g.pessoaId).nome)}`,`${g.data} recibo ${nRec(g.numero)} comprovante`,g.anexos));
+  (S.veiculos||[]).forEach(v=>add('carro',`Carro/${nomeArqZ(veicNome(v))}`,'foto do carro',v.foto?[v.foto]:[]));
+  (S.gastos||[]).forEach(g=>{const v=(S.veiculos||[]).find(x=>x.id===g.veiculoId);add('carro',`Carro/${nomeArqZ(v?veicNome(v):'carro')}`,`${g.data} ${nomeArqZ(g.tipo+(g.desc?' '+g.desc:''))}`,g.anexos)});
+  (S.posts||[]).forEach(p=>{const fs=(p.blocos||[]).filter(b=>b.foto).map(b=>b.foto);add('posts',`Postagens/${nomeArqZ(p.titulo)}`,'foto',fs)});
+  (S.galeria||[]).forEach(x=>{if(!x.p)return;const ext=x.tipo==='video'?((String(x.mime||'').split('/')[1]||'mp4').replace('quicktime','mov')):'jpg';
+    L.push({grupo:x.tipo==='video'?'video':'galeria',pasta:`Galeria/${galCaminho(x.pasta).split(' › ').map(nomeArqZ).join('/')}`,nome:nomeArqZ(x.nome||x.criadoEm||x.id),ref:/^data:/.test(x.p)?{d:x.p}:{g:x.p},ext,video:x.tipo==='video',bytes:x.bytes})});
+  return L}
+async function blobFoto(ref){if(ref.d){const r=await fetch(ref.d);return r.blob()}
+  const {data,error}=await sb.storage.from(ref.g?GAL_BUCKET:FOTOS_BUCKET).download(ref.g||ref.p);if(error)throw error;return data}
+const GRUPOS_ZIP=[['os','Fotos das OS e projetos de câmeras'],['fin','Comprovantes e notas (Financeiro, Equipe)'],['carro','Carro'],['posts','Postagens'],['galeria','Galeria (fotos)'],['video','Galeria (vídeos)']];
+function baixarFotosSheet(){const L=fotosDoApp(),cont=k=>L.filter(x=>x.grupo===k).length;
+  if(!L.length){toast('Ainda não tem fotos anexadas no app.');return}
+  openSheet('Baixar todas as fotos',`<p class="muted" style="margin-top:0">Gera um arquivo .zip com as fotos e comprovantes organizados em pastas (OS, Financeiro, Carro, Galeria…). Guarde no Google Drive ou no computador.</p>
+    <div class="form">${GRUPOS_ZIP.filter(([k])=>cont(k)).map(([k,t])=>`<label class="chk full" style="display:flex"><input type="checkbox" data-zg="${k}" ${k==='video'?'':'checked'}> <span>${t} <span class="hint">(${cont(k)})</span></span></label>`).join('')}</div>
+    ${cont('video')?'<p class="hint" style="margin:0">Vídeos deixam o arquivo muito grande: baixe à parte, se precisar.</p>':''}
+    <p class="hint" id="zf_st" aria-live="polite" style="margin:0"></p>`,
+  `<button class="btn" data-act="close">Cancelar</button><button class="btn primary" id="zf_ok">${svg(UI.dl)}Baixar .zip</button>`,L2=>{const $=id=>L2.querySelector('#'+id);
+    $('zf_ok').onclick=async()=>{const gs=[...L2.querySelectorAll('[data-zg]:checked')].map(x=>x.dataset.zg),sel=L.filter(x=>gs.includes(x.grupo));if(!sel.length){toast('Marque pelo menos um grupo.');return}
+      const b=$('zf_ok');b.disabled=true;const arqs=[],usados=new Set();let falhas=0;
+      for(let i=0;i<sel.length;i++){const x=sel[i];$('zf_st').textContent=`Baixando ${i+1} de ${sel.length}…`;
+        try{const bl=await blobFoto(x.ref);let nome=`DaylinTech-fotos/${x.pasta}/${x.nome}.${x.ext||(/pdf/.test(bl.type)?'pdf':/png/.test(bl.type)?'png':'jpg')}`,k=2;while(usados.has(nome))nome=nome.replace(/(\.\w+)$/,`-${k++}$1`);usados.add(nome);
+          arqs.push({nome,dados:new Uint8Array(await bl.arrayBuffer())})}catch(e){falhas++}}
+      $('zf_st').textContent='Montando o arquivo…';
+      try{const z=zipBlob(arqs),nome=`DaylinTech-fotos-${hojeISO()}.zip`;await baixar(nome,z,'application/zip');
+        $('zf_st').innerHTML=`<b style="color:var(--ok)">Pronto:</b> ${arqs.length} arquivo${arqs.length===1?'':'s'} (${(z.size/1048576).toFixed(1).replace('.',',')} MB)${falhas?` · ${falhas} não baixaram (confira a internet e tente de novo)`:''}.`}
+      catch(e){$('zf_st').textContent='Não foi possível montar o arquivo. Tente com menos grupos marcados.'}
+      b.disabled=false}})}
 function vFinGeral(app){
   const ms=movimentos(),cfg=finCfg(),ym=ui.finMes||ymHoje(),r=resumoMes(ym,ms),fil=ui.finFil||'todos',hoje=hojeISO();
   const lista=r.doMes.filter(m=>fil==='todos'||fil==='semnota'?(fil==='todos'||r.semNota.includes(m)):m.tipo===fil);
