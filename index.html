@@ -475,6 +475,7 @@ body.apresentacao .internal{display:none!important}
 .ig-esc{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}.ig-th{padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;background:var(--surface-2);aspect-ratio:1}.ig-th img{width:100%;height:100%;object-fit:cover;display:block}.ig-th.on{border-color:var(--accent)}
 .os-sign.so1{grid-template-columns:minmax(0,320px);justify-content:center}
 .pc-l{display:grid;grid-template-columns:44px 1fr 110px auto;gap:6px;align-items:center;margin-bottom:6px}.pc-l input{min-width:0}
+.os-pg-btn{display:inline-block;margin-top:6px;padding:6px 10px;border-radius:8px;background:#F07A12;color:#fff!important;font-weight:700;font-size:12px;text-decoration:none}
 .cep-q{background:var(--surface-2,#f4f6fa);border:1px solid var(--line);border-radius:var(--r);padding:10px}.cep-res{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:320px;overflow:auto}.cep-i{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer}.cep-i.seu{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--surface))}.cep-i:hover{border-color:var(--brand,#1b4fa0)}
 .ass-imp{display:grid;grid-template-columns:2fr 1.4fr 1fr;gap:24px;margin-top:46px}.ass-imp>div{display:flex;flex-direction:column;gap:6px}.ass-imp i{display:block;border-top:1px solid var(--paper-ink)}.ass-imp span{font-size:12px;color:var(--paper-muted)}
 .ig-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
@@ -2285,7 +2286,7 @@ function extenso(v){v=Math.round(num(v)*100)/100;const re=Math.floor(v),ce=Math.
   return reais&&cents?reais+' e '+cents:(reais||cents||'zero real')}
 // Proposta em PDF para imprimir ou mandar (ex.: escola que precisa do papel), com ou sem os dados de pagamento.
 async function propostaPDFHTML(o,comPag,comAss,comProj){const papel=h=>h.replace('<div class="paper','<div style="box-shadow:none;margin:0 0 18px;max-width:none" class="paper');
-  let pay='';if(comPag)pay=(await pagamentoHTML(o)).replace(/<button[\s\S]*?<\/button>/g,'');
+  let pay='';if(comPag)pay=(await pagamentoHTML(o)).replace(/<button[^>]*data-copy="([^"]*)"[^>]*>[\s\S]*?<\/button>/,(m,c)=>{const u=esc(pixURL(c.replace(/&amp;/g,'&')));return `<a class="pay-copy" href="${u}" data-pdf-link="${u}" style="text-decoration:none;display:inline-block">📋 Toque aqui para copiar o código Pix</a>`}).replace(/<button[\s\S]*?<\/button>/g,'');
   const ass=comAss?`<div class="paper"><div class="pp-body"><div class="pp-cat">De acordo</div><div class="ass-imp"><div><i></i><span>Assinatura do cliente</span></div><div><i></i><span>Nome legível</span></div><div><i></i><span>Data</span></div></div></div></div>`:'';
   const proj=comProj?await projetoHTML(o):'';
   return `<div>${papel(propostaHTML(o))}${proj?papel(proj):''}${pay?papel(`<div class="paper pp-extra"><div class="pp-body">${pay}</div></div>`):''}${ass?papel(ass):''}</div>`}
@@ -2890,12 +2891,14 @@ function novaOS(pre={}){
 // Formas de pagamento da OS cobrada (Pix e cartão em QR Code, porque no PDF o link não é clicável).
 async function prepPagOS(o){if(o.tipo!=='os'||o.pgto)return;const t=calc(o);if(!(t.total>0))return;const pl=pixPayload(pixDe(o).vp,'OS'+nOrc(o.numero));if(pl)await qrPNG(pl)}
 const linkCartao=o=>safeUrl(o.linkPagamento)||safeUrl(S.empresa.linkPagamento);
+// Página que copia o Pix (pix.html#<código>): no PDF, tocar no código abre essa página com o botão "Copiar código Pix".
+const pixURL=pl=>new URL('pix.html',location.href.split('#')[0]).href+'#'+encodeURIComponent(pl);
 function pagOSHTML(o){const t=calc(o);if(!(t.total>0))return '';
   if(o.pgto)return `<div class="os-pago"><b>Pago</b> · ${money(o.pgto.valor)} via ${esc(formaTxt(o.pgto))} em ${dataBR(o.pgto.data)}.</div>`;
   const px=pixDe(o),{vp,dp}=px,pl=pixPayload(vp,'OS'+nOrc(o.numero)),qp=pl&&qrCache[pl],lk=linkCartao(o);
   if(!pl&&!lk)return '';
   return `<div class="os-pag">
-    ${pl?`<div class="os-pg"><div class="os-pg-t"><b>Pix: ${money(vp)}</b>${dp?`<span>Com ${pixQ(px)} de desconto · ${esc(S.empresa.pixNome||S.empresa.nome)}</span>`:`<span>${esc(S.empresa.pixNome||S.empresa.nome)}</span>`}<span class="os-pg-k">Pix copia e cola</span><span class="os-pg-c">${esc(pl)}</span></div>${qp?`<img class="os-pg-qr" src="${qp}" alt="QR Code do Pix">`:''}</div>`:''}
+    ${pl?`<div class="os-pg"><div class="os-pg-t"><b>Pix: ${money(vp)}</b>${dp?`<span>Com ${pixQ(px)} de desconto · ${esc(S.empresa.pixNome||S.empresa.nome)}</span>`:`<span>${esc(S.empresa.pixNome||S.empresa.nome)}</span>`}<span class="os-pg-k">Pix copia e cola</span><a class="os-pg-c pdf-lk" href="${esc(pixURL(pl))}" target="_blank" rel="noopener" data-pdf-link="${esc(pixURL(pl))}">${esc(pl)}</a><a class="os-pg-btn" href="${esc(pixURL(pl))}" target="_blank" rel="noopener" data-pdf-link="${esc(pixURL(pl))}">📋 Toque aqui para copiar o código Pix</a></div>${qp?`<img class="os-pg-qr" src="${qp}" alt="QR Code do Pix">`:''}</div>`:''}
     ${lk?`<div class="os-pg"><div class="os-pg-t"><b>Cartão de crédito</b><span>${esc(cap(cartaoTxt()))}.</span><span class="os-pg-k">Link de pagamento</span><a class="os-pg-c pdf-lk" href="${esc(lk)}" target="_blank" rel="noopener" data-pdf-link="${esc(lk)}">${esc(urlCurta(lk))}</a></div></div>`:''}
   </div>`}
 // Página online da OS (mesmo esquema da proposta): o cliente copia o código Pix e abre o link do cartão.

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pagar com Pix — DaylinTech</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--navy:#0A1C3D;--azul:#1452B0;--laranja:#F07A12;--ok:#16a34a}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#EEF2F7;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--navy);display:flex;align-items:center;justify-content:center;padding:20px 14px}
+.box{width:100%;max-width:440px;background:#fff;border-radius:18px;box-shadow:0 8px 30px rgba(10,28,61,.12);overflow:hidden}
+.top{background:var(--navy);color:#fff;padding:18px 20px;display:flex;align-items:center;gap:12px;border-bottom:4px solid var(--laranja)}
+.top img{width:44px;height:44px;border-radius:50%;background:#fff;padding:3px}.top b{font-size:17px;display:block}.top span{font-size:13px;opacity:.8}
+.in{padding:20px;display:flex;flex-direction:column;gap:14px}
+.v{font-size:32px;font-weight:800;text-align:center}.r{text-align:center;color:#5B6A80;font-size:14px;margin-top:-8px}
+.cod{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all;background:#F4F6FA;border:1px dashed #CBD5E1;border-radius:10px;padding:12px;user-select:all;-webkit-user-select:all}
+button{border:0;border-radius:12px;padding:16px;font:700 17px system-ui,sans-serif;background:var(--laranja);color:#fff;cursor:pointer}
+button.ok{background:var(--ok)}
+ol{margin:0;padding-left:20px;color:#5B6A80;font-size:14px;line-height:1.55}
+.erro{text-align:center;color:#b91c1c}
+</style>
+</head>
+<body>
+<main class="box">
+  <div class="top"><img src="icons/icon-192.png" alt=""><div><b>Pagar com Pix</b><span id="rec">Código copia e cola</span></div></div>
+  <div class="in" id="in"></div>
+</main>
+<script>
+(function(){
+  var cod='';try{cod=decodeURIComponent(location.hash.slice(1))}catch(e){}
+  var el=document.getElementById('in');
+  // Lê o valor (campo 54) e o nome do recebedor (campo 59) do código Pix (formato EMV: id 2 dígitos + tamanho 2 dígitos + valor).
+  function campos(s){var o={},i=0;while(i+4<=s.length){var id=s.substr(i,2),n=parseInt(s.substr(i+2,2),10);if(isNaN(n))break;o[id]=s.substr(i+4,n);i+=4+n}return o}
+  if(!/^000201/.test(cod)){el.innerHTML='<p class="erro">Código Pix não encontrado neste link. Peça o código para quem te enviou.</p>';return}
+  var c=campos(cod),valor=c['54'],nome=c['59'];
+  if(nome)document.getElementById('rec').textContent='Para '+nome;
+  el.innerHTML=(valor?'<div class="v">R$ '+Number(valor).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'</div>':'')+
+    '<button type="button" id="cp">Copiar código Pix</button><div class="cod" id="cd"></div>'+
+    '<ol><li>Toque em <b>Copiar código Pix</b>.</li><li>Abra o aplicativo do seu banco e vá em <b>Pix → Pix copia e cola</b>.</li><li>Cole o código, confira o valor e confirme.</li></ol>';
+  document.getElementById('cd').textContent=cod;
+  var b=document.getElementById('cp');
+  function feito(){b.textContent='✓ Código copiado! Agora cole no app do banco';b.className='ok'}
+  function reserva(){var t=document.createElement('textarea');t.value=cod;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();t.setSelectionRange(0,cod.length);var ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();if(ok)feito();else b.textContent='Segure o código abaixo para copiar'}
+  b.onclick=function(){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(cod).then(feito,reserva);else reserva()};
+})();
+</script>
+</body>
+</html>
