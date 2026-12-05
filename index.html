@@ -2789,7 +2789,7 @@ function vOS(app){
       <div class="os-ass-c"><span class="hint">Cliente</span>${g.assCli?`<img src="${g.assCli}" alt="Assinatura do cliente">`:'<div class="os-ass-v">Sem assinatura</div>'}<b>${esc(g.assCliNome||c.nome||'Cliente')}</b><button class="btn sm" id="os_acli">${g.assCli?'Assinar de novo':'Cliente assina'}</button>${g.assCli?'<button class="linkbtn" id="os_dcli" style="font-size:12.5px">Tirar assinatura</button>':''}</div>
     </div>
     ${g.assCli?'':`<label class="chk" style="display:flex;margin-top:4px"><input type="checkbox" id="os_ecli" ${g.espacoCli?'checked':''}> <span>Deixar espaço para o cliente assinar no PDF <span class="hint">(desmarcado: a OS sai só com a sua assinatura)</span></span></label>`}</section>
-  <div class="actions"><button class="btn" id="ox_ver">${svg(UI.dl)}Ver OS em PDF</button><button class="btn" id="ox_wa">Enviar ao cliente</button>${o.status==='concluido'?'':`<button class="btn primary" id="os_ok">Concluir instalação</button>`}</div>`;
+  <div class="actions"><button class="btn internal" id="ox_dup">${svg(UI.dup)}Duplicar para outro dia</button><button class="btn" id="ox_ver">${svg(UI.dl)}Ver OS em PDF</button><button class="btn" id="ox_wa">Enviar ao cliente</button>${o.status==='concluido'?'':`<button class="btn primary" id="os_ok">Concluir instalação</button>`}</div>`;
   const $=id=>app.querySelector('#'+id),erro=()=>toast('Não foi possível salvar. Confira a internet e tente de novo.');
   app.querySelectorAll('img[data-foto]').forEach(im=>{const [t,i]=im.dataset.foto.split(':');const f=fo[t][+i];const v=fotoSync(f);if(v)im.src=v;else if(sb&&f.p)fotoSrc(f).then(u=>{im.src=u}).catch(()=>{im.alt='Foto não carregou'})});
   app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const [t,i]=b.dataset.rm.split(':');confirmSheet('Remover foto?','A foto sai desta ordem de serviço.','Remover',()=>removerFoto(o,t,+i).catch(erro))});
@@ -2811,6 +2811,7 @@ function vOS(app){
   $('ox_wa').onclick=()=>verOS(o);
   if($('os_ok'))$('os_ok').onclick=()=>concluirOS(o);
   if($('os_ig'))$('os_ig').onclick=()=>postAntesDepois(o);
+  if($('ox_dup'))$('ox_dup').onclick=()=>duplicarOS(o);
 }
 // Post de antes e depois a partir da OS: escolhe as fotos, monta a arte no gerador do Instagram (modelo "Antes e depois")
 // e já deixa a legenda com o tipo de serviço e os produtos (sem nome do cliente: só bairro e cidade).
@@ -2841,6 +2842,25 @@ function concluirOS(o){
 // Fica em "orcamentos" com tipo:'os', para reaproveitar a tela da OS, o editor de itens, o pagamento e o recibo.
 const OS_TIPOS={visita:'Visita técnica',manutencao:'Manutenção',garantia:'Atendimento em garantia',instalacao:'Instalação',outro:'Serviço'};
 const osTipoNome=o=>OS_TIPOS[o.osTipo]||'Serviço';
+// Duplicar a OS para outro dia: mesma pessoa, endereço e tipo; nova data. Não leva fotos, assinaturas, horários,
+// relatório, pagamento nem link. Itens e valores: copia na OS avulsa; numa OS de orçamento (continuação) vem desmarcado.
+function duplicarOS(o){const cur=S.orcamentos.find(x=>x.id===o.id)||o,g=cur.agenda||{},avulsa=cur.tipo==='os',temItens=(cur.itens||[]).length>0,amanha=isoDia(new Date(Date.now()+864e5));
+  openSheet('Duplicar OS para outro dia',`<p class="muted" style="margin-top:0">${esc(cliNome(cur))} · ${avulsa?esc(osTipoNome(cur)):'Instalação'} · OS Nº ${nOrc(cur.numero)}</p><div class="form">
+    <div class="field"><label for="du_d">Nova data</label><input id="du_d" type="date" value="${amanha}"></div>
+    <div class="field"><label for="du_h">Hora</label><input id="du_h" type="time" value="${esc(g.hora||'')}"></div>
+    <div class="field"><label for="du_t">Técnico</label><input id="du_t" value="${esc(g.tecnico||'')}"></div>
+    <div class="field"><label for="du_du">Duração</label><input id="du_du" value="${esc(g.duracao||'')}" placeholder="Ex.: 2 horas"></div>
+    <div class="field full"><label for="du_m">Motivo / o que será feito</label><input id="du_m" value="${esc(avulsa?(cur.motivo||''):`Continuação do serviço do Nº ${nOrc(cur.numero)}${cur.titulo?' · '+cur.titulo:''}`)}"></div>
+    ${temItens?`<label class="chk full" style="display:flex"><input type="checkbox" id="du_i" ${avulsa?'checked':''}> <span>Copiar materiais e valores <span class="hint">(${money(calc(cur).total)}; desmarque se for só a continuação, sem cobrar de novo)</span></span></label>`:''}</div>
+    <p class="hint" style="margin:0">A cópia ganha número novo e vem sem fotos, assinaturas, relatório e pagamento.</p>`,
+  `<button class="btn" data-act="close">Cancelar</button><button class="btn primary" id="du_ok">Criar OS</button>`,L=>{const $=id=>L.querySelector('#'+id);
+    $('du_ok').onclick=async()=>{const data=$('du_d').value;if(!data){toast('Escolha a nova data.');return}const copia=$('du_i')?$('du_i').checked:false,agora=new Date().toISOString();
+      const n={id:uid(),numero:S.orcamentos.reduce((m,x)=>Math.max(m,x.numero||0),0)+1,tipo:'os',osTipo:avulsa?(cur.osTipo||'outro'):'instalacao',motivo:$('du_m').value.trim(),origemId:avulsa?(cur.origemId||''):cur.id,
+        clienteId:cur.clienteId,clienteNome:cur.clienteNome,titulo:avulsa?(cur.titulo||OS_TIPOS[cur.osTipo]||''):(cur.titulo||'Instalação'),itens:copia?JSON.parse(JSON.stringify(cur.itens||[])):[],descontoPct:copia?num(cur.descontoPct):0,
+        validadeDias:cur.validadeDias,pagamento:cur.pagamento,prazo:'',garantia:cur.garantia,obs:cur.obs||'',status:'aprovado',criadoEm:agora,atualizadoEm:agora,
+        ...(copia&&cur.pixModo?{pixModo:cur.pixModo,pixValor:cur.pixValor,pixPct:cur.pixPct}:{}),...(copia&&cur.valorFechado?{valorFechado:true,descServico:cur.descServico}:{}),
+        agenda:{data,hora:$('du_h').value,endereco:g.endereco||'',tecnico:$('du_t').value.trim(),duracao:$('du_du').value.trim(),obs:g.obs||'',atualizadoEm:agora}};
+      try{await store.save('orcamentos',n);closeSheet();toast(`OS Nº ${nOrc(n.numero)} criada para ${dataBR(data)}`);if(gcalCfg().url)setTimeout(()=>sincronizarAgenda(true),800);go('os',{id:n.id})}catch(e){toast('Não foi possível criar a OS.')}}})}
 function novaOS(pre={}){
   const e=S.empresa,cs=[...S.clientes].sort((a,b)=>a.nome.localeCompare(b.nome));
   openSheet('Nova OS',`<div class="form">
