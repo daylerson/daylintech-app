@@ -458,7 +458,7 @@ body.apresentacao .internal{display:none!important}
 .pj-ed{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}.pj-tab{display:flex;flex-direction:column;gap:6px}.pj-tab>div{display:flex;flex-direction:column}.pj-tab i,.pj-t i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
 .pj-bl{padding:6px 0 14px}.pj-h{font-weight:700;font-size:15px;margin:2px 0 8px;color:var(--paper-ink,#0f172a)}.pj-img{display:block;max-width:100%;height:auto;margin:0 auto 10px;border-radius:8px}.pj-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 16px}.pj-leg .pj-t,.pj-leg .pj-p{grid-column:1/-1}
 .pj-cam{display:flex;gap:9px;align-items:flex-start;font-size:12.5px}.pj-cam .pj-n{min-width:24px;height:24px;font-size:12.5px}.pj-cam>div{display:flex;flex-direction:column;gap:1px}.pj-p{font-size:12.5px;margin:0}.pj-t{width:100%;border-collapse:collapse;font-size:12px}.pj-t th,.pj-t td{text-align:left;padding:5px 6px;border-bottom:1px solid #e5e9f0}.pj-t th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
-.caix{display:flex;flex-direction:column;gap:10px}.sep-box{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:4px}.sep-l{display:flex;justify-content:space-between;gap:10px;font-size:14px}.sep-t{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}.sep-pend{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}.sep-i{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}
+.caix{display:flex;flex-direction:column;gap:10px}.ajuda-t{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 8px}.ajuda-t td{padding:4px 0;border-bottom:1px solid var(--line)}.ajuda-t td:last-child{text-align:right;white-space:nowrap;padding-left:10px}.pl-det summary{cursor:pointer;color:var(--brand);font-weight:600;padding:4px 0}.sep-box{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:4px}.sep-l{display:flex;justify-content:space-between;gap:10px;font-size:14px}.sep-t{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}.sep-pend{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}.sep-i{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}
 .pinlock{position:fixed;inset:0;z-index:9999;background:radial-gradient(120% 70% at 50% 0%,#1452B0 0%,#0A1C3D 55%,#06122A 100%);color:#F1F5FB;display:flex;align-items:center;justify-content:center;padding:24px 16px;overflow:auto}
 .pinlock::before{content:"";position:fixed;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#1452B0 0 70%,#F07A12 70% 100%)}body.pin-on{overflow:hidden}
 .pl-in{width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center;gap:10px}.pl-logo{width:112px;height:112px;border-radius:50%;object-fit:contain;background:#fff;padding:6px;border:3px solid #F07A12;box-shadow:0 0 0 5px rgba(20,82,176,.55),0 10px 30px rgba(0,0,0,.35)}
@@ -2488,9 +2488,9 @@ function registrarPagamento(o){if((S.orcamentos.find(x=>x.id===o.id)||o).receber
     L=>{const $=id=>L.querySelector('#'+id),wf=campoFotos($('pg_fotos'),p.anexos,{max:4,rotulo:'Comprovante'});
       if($('pg_parcelar'))$('pg_parcelar').onclick=()=>parcelarSheet(o);
       if($('pg_abrir'))$('pg_abrir').onclick=()=>{closeSheet();go(o.tipo==='os'&&o.agenda?'os':'proposta',{id:o.id})};
-      const sepBox=()=>{const el=$('pg_sepbox');if(!caixCfg()){el.innerHTML='<p class="hint" style="margin:0">Dica: crie as <b>caixinhas</b> no Financeiro para o app calcular quanto separar de imposto, despesas e materiais.</p>';return}
+      const sepBox=()=>{const el=$('pg_sepbox');if(!caixCfg()){const v=num($('pg_valor').value);el.innerHTML=(v>0?`<div class="sep-box"><b>Resultado deste pagamento</b>${resultadoHTML(resultadoPgto(o,v,liqForm()),true)}</div>`:'')+'<p class="hint" style="margin:6px 0 0">Dica: crie as <b>caixinhas</b> no Financeiro para guardar o imposto, as despesas e o dízimo.</p>';return}
         const its=sepCalc(o,num($('pg_valor').value),liqForm()),marc=$('pg_sep')?$('pg_sep').checked:!(p.sep&&p.sep.pulou)&&!(o.pgto&&!p.sep);
-        el.innerHTML=its.length?`<div class="sep-box"><label class="chk" style="display:flex"><input type="checkbox" id="pg_sep" ${marc?'checked':''}> <span><b>Já separei para as caixinhas</b> <span class="hint">(desmarcado, fica em "Falta separar")</span></span></label>${sepLinhasHTML(its,liqForm())}</div>`:'';};
+        el.innerHTML=its.length?`<div class="sep-box"><label class="chk" style="display:flex"><input type="checkbox" id="pg_sep" ${marc?'checked':''}> <span><b>Já separei para as caixinhas</b> <span class="hint">(desmarcado, fica em "Falta separar")</span></span></label>${sepLinhasHTML(its,resultadoPgto(o,num($('pg_valor').value),liqForm()))}</div>`:(num($('pg_valor').value)>0?`<div class="sep-box"><b>Resultado deste pagamento</b>${resultadoHTML(resultadoPgto(o,num($('pg_valor').value),liqForm()),true)}</div>`:'');};
       // Cartão: valor líquido que cai na conta → taxa (despesa da maquininha) e base das caixinhas.
       const ehCart=()=>$('pg_forma').value==='cartao',liqForm=()=>{const v=num($('pg_valor').value),l=num($('pg_liq').value);return ehCart()&&l>0&&l<v?l:v};
       const liqUi=()=>{$('pg_liqw').hidden=!ehCart();if(!ehCart())return;const v=num($('pg_valor').value),l=num($('pg_liq').value);
@@ -3776,7 +3776,7 @@ function vFinanceiro(app){(ui.finAba==='fixas'?vFinFixas:ui.finAba==='cartoes'?v
    o.pgto.sep = {data, de (conta de origem), itens:[{k, v, para}]} → separado (vira transferências em movimentos());
    {pulou:true} → não separar; sem sep → "Falta separar" (só pagamentos a partir de `desde`). */
 const CAIX=[['imp','Impostos','Caixinha Impostos'],['desp','Despesas','Caixinha Despesas'],['mat','Equipamentos','Caixinha Equipamentos'],['diz','Dízimo','Caixinha Dízimo']];
-const CAIX_CFG=()=>CAIX.filter(([k])=>k!=='diz'); // o dízimo é configurado à parte (dizimoSheet)
+const CAIX_CFG=()=>CAIX.filter(([k])=>k!=='diz'&&k!=='mat'); // dízimo à parte (dizimoSheet); equipamentos não é mais usada // o dízimo é configurado à parte (dizimoSheet)
 const caixCfg=()=>{const c=finCfg().caixinhas||{},ids=finCfg().contas.map(x=>x.id);return CAIX.some(([k])=>c[k]&&ids.includes(c[k]))?c:null};
 const r2=v=>Math.round(num(v)*100)/100;
 const ehCaixinha=id=>{const c=caixCfg();return !!(c&&id&&CAIX.some(([k])=>c[k]===id)&&!caixProblema(c))}; // conta de caixinha só aparece no quadro Caixinhas
@@ -3790,15 +3790,30 @@ function caixProblema(c){c=c||finCfg().caixinhas||{};const ks=CAIX.map(x=>x[0]).
 // Valor que caiu na conta: no cartão, o valor depois da taxa (p.liquido); nos outros, o valor recebido.
 const liqDe=p=>p&&num(p.liquido)>0?num(p.liquido):num(p&&p.valor);
 // v = valor que o cliente pagou (proporção dos materiais); liq = o que caiu na conta (base de impostos, despesas e dízimo).
-function sepCalc(o,v,liq){liq=liq==null?num(v):num(liq);const c=caixCfg();if(!c)return [];const t=calc(o),{imp,desp}=taxas(),prop=t.total>0?Math.min(1,num(v)/t.total):0,
-    // Equipamentos: o VALOR DE VENDA dos materiais (o que o cliente pagou por eles, já com o desconto do orçamento), na proporção do que foi pago.
-    vendaMat=t.sub>0?(o.itens||[]).filter(i=>!isMO(i)).reduce((s,i)=>s+num(i.preco)*num(i.qtd),0)*(t.total/t.sub):0,
-    val={imp:r2(liq*imp/100),desp:r2(liq*desp/100),mat:r2(vendaMat*prop),diz:dizimoDe(o,v,liq)},pct={imp:fmtPct(imp),desp:fmtPct(desp),mat:'venda',diz:fmtPct(dizCfg().pct)+(dizCfg().base==='liquido'?' do que sobrou':'')};
-  return CAIX.filter(([k])=>c[k]&&val[k]>0).map(([k,nome])=>({k,nome,v:val[k],para:c[k],pct:pct[k]}))}
+/* Regras de separação (a partir de dez/2026): impostos e despesas são % da MARGEM do serviço (o que entrou − custo dos
+   materiais), o dízimo é % do LUCRO (margem − impostos − despesas) e o que sobra é o lucro, dividido entre o pró-labore do
+   dono (`pl`%) e a empresa. Os materiais ficam na conta principal (não há mais caixinha de equipamentos). finCfg().regras. */
+const regras=()=>{const r=finCfg().regras||{};return {imp:3,desp:10,pl:70,...r}};
+// Custo dos materiais do orçamento (custo gravado no item; sem ele, o custo atual do produto no catálogo).
+const custoMatO=o=>(o.itens||[]).filter(i=>!isMO(i)).reduce((s,i)=>{const pr=i.produtoId&&S.produtos.find(x=>x.id===i.produtoId);return s+(num(i.custo)||num(pr&&pr.custo))*num(i.qtd)},0);
+// Resultado de um pagamento (ou parcela): valor pago v, líquido liq (cartão com taxa).
+function resultadoPgto(o,v,liq){liq=liq==null?num(v):num(liq);const t=calc(o),R=regras(),d=dizCfg(),prop=t.total>0?Math.min(1,num(v)/t.total):0,
+    mat=r2(custoMatO(o)*prop),margem=r2(liq-mat),pos=Math.max(0,margem),imp=r2(pos*num(R.imp)/100),desp=r2(pos*num(R.desp)/100),lucro=r2(margem-imp-desp),
+    diz=d.ativo?r2(Math.max(0,d.base==='bruto'?liq:lucro)*num(d.pct)/100):0,sobra=r2(lucro-diz),pl=r2(Math.max(0,sobra)*num(R.pl)/100);
+  return {valor:num(v),liq,taxa:r2(num(v)-liq),mat,margem,imp,desp,lucro,diz,sobra,pl,empresa:r2(sobra-pl)}}
+function sepCalc(o,v,liq){const c=caixCfg();if(!c)return [];const r=resultadoPgto(o,v,liq),R=regras(),d=dizCfg(),
+    val={imp:r.imp,desp:r.desp,diz:r.diz},pct={imp:fmtPct(R.imp)+' da margem',desp:fmtPct(R.desp)+' da margem',diz:fmtPct(d.pct)+(d.base==='bruto'?' do que entrou':' do lucro')};
+  return CAIX.filter(([k])=>k!=='mat'&&c[k]&&val[k]>0).map(([k,nome])=>({k,nome,v:val[k],para:c[k],pct:pct[k]}))}
 const sepPendente=o=>{const c=caixCfg(),p=o.pgto;return !!(c&&p&&!p.parcelado&&!p.sep&&num(p.valor)>0&&String(p.data||'')>=(c.desde||'')&&sepCalc(o,p.valor,liqDe(p)).length)};
 const sepPendentes=()=>S.orcamentos.filter(sepPendente).sort((a,b)=>String(a.pgto.data).localeCompare(String(b.pgto.data)));
-function sepLinhasHTML(its,v){const tot=its.reduce((t,x)=>t+x.v,0);
-  return `${its.map(x=>`<div class="sep-l"><span>${esc(x.nome)} <span class="hint">(${x.pct==='venda'?'valor cobrado pelos equipamentos':x.pct})</span> → ${esc(contaNome(x.para)||'caixinha')}</span><b>${money(x.v)}</b></div>`).join('')}<div class="sep-l sep-t"><span>Fica para você</span><b>${money(Math.max(0,num(v)-tot))}</b></div>`}
+function sepLinhasHTML(its,r){
+  return `${its.map(x=>`<div class="sep-l"><span>${esc(x.nome)} <span class="hint">(${x.pct})</span> → ${esc(contaNome(x.para)||'caixinha')}</span><b>${money(x.v)}</b></div>`).join('')}${resultadoHTML(r,!its.length)}`}
+// Quadro "Resultado deste pagamento": materiais, impostos, despesas, dízimo, lucro e pró-labore.
+function resultadoHTML(r,tudo){const R=regras(),l=(t,v,cl='')=>`<div class="sep-l ${cl}"><span>${t}</span><b>${money(v)}</b></div>`;
+  return `${tudo?`${r.taxa>0.009?l('Taxa do cartão',r.taxa):''}${l(`Impostos <span class="hint">(${fmtPct(R.imp)} da margem)</span>`,r.imp)}${l(`Despesas <span class="hint">(${fmtPct(R.desp)} da margem)</span>`,r.desp)}${r.diz?l('Dízimo',r.diz):''}`:''}
+    <div class="sep-l sep-t"><span>Materiais <span class="hint">(custo: ficam na conta para comprar)</span></span><b>${money(r.mat)}</b></div>
+    ${r.sobra<0?`<div class="sep-l" style="color:var(--bad)"><span><b>Prejuízo neste pagamento</b> <span class="hint">(o material custou mais do que o lucro)</span></span><b>− ${money(-r.sobra)}</b></div>`
+      :`<div class="sep-l"><span><b>Lucro do serviço</b></span><b style="color:var(--ok)">${money(r.sobra)}</b></div><div class="sep-l"><span>· Seu pró-labore <span class="hint">(${fmtPct(R.pl)})</span></span><b>${money(r.pl)}</b></div><div class="sep-l"><span>· Fica para a empresa</span><b>${money(r.empresa)}</b></div>`}`}
 async function marcarSep(o,pulou){const cur=S.orcamentos.find(x=>x.id===o.id)||o,p=cur.pgto;if(!p)return;
   const sep=pulou?{pulou:true}:{data:hojeISO(),de:p.contaId||contaPadrao(),itens:sepCalc(cur,p.valor,liqDe(p)).map(({k,v,para})=>({k,v,para}))};
   try{await store.save('orcamentos',{...cur,pgto:{...p,sep},atualizadoEm:new Date().toISOString()});toast(pulou?'Esse pagamento não vai ser separado':'Separação anotada')}catch(e){toast('Não foi possível salvar.')}}
@@ -3818,7 +3833,7 @@ function dasAteDez(){const f=fiscal();if(f.regime==='outro'||!f.inicio)return nu
   for(let ym=ymHoje();ym<=ano+'-11';ym=ymMais(ym,1))if(!vistos.has(ym))tot+=valorGuia(ym,f);return tot}
 function caixinhasHTML(ms){const c=caixCfg(),cfg=finCfg();
   if(!c)return `<section class="panel caix"><div class="spread" style="align-items:center"><h2 class="h2">Caixinhas <button type="button" class="ajuda-b" data-ajuda="caix" aria-label="Como funciona">?</button></h2></div>
-    <p class="muted" style="margin:0">Separe de cada pagamento a parte do <b>imposto</b>, das <b>despesas</b> (carro, combustível, ferramentas, celular) e o <b>valor dos equipamentos</b>. O que sobra é seu de verdade.</p>
+    <p class="muted" style="margin:0">Separe de cada pagamento a parte do <b>imposto</b> e das <b>despesas</b> (carro, combustível, ferramentas, celular). Os materiais e o lucro ficam na conta principal; o quadro Pró-labore mostra quanto é seu.</p>
     <p class="hint" style="margin:0">No banco, use a caixinha, o porquinho ou o cofrinho da conta da empresa. Aqui o app cria uma conta para cada um e calcula quanto guardar.</p>
     <button class="btn primary" id="cx_cfg" style="align-self:flex-start">Criar as caixinhas</button></section>`;
   const pend=sepPendentes(),pp=sepPendParcelas(),totPend=pend.reduce((t,o)=>t+sepCalc(o,o.pgto.valor,liqDe(o.pgto)).reduce((s,x)=>s+x.v,0),0)+pp.reduce((t,{o,pc})=>t+sepCalc(o,parcValor(pc)).reduce((s,x)=>s+x.v,0),0),das=dasAteDez();
@@ -3826,51 +3841,87 @@ function caixinhasHTML(ms){const c=caixCfg(),cfg=finCfg();
   return `<section class="panel caix"><div class="spread" style="align-items:center"><h2 class="h2">Caixinhas <button type="button" class="ajuda-b" data-ajuda="caix" aria-label="Como funciona">?</button></h2><button class="btn sm ${prob?'primary':''}" id="cx_cfg">${prob?'Corrigir':'Configurar'}</button></div>
     ${prob?`<p class="note" style="margin:0;color:var(--bad)"><b>Atenção:</b> ${esc(prob)}</p>`:''}
     <div class="fx-cards">${CAIX.filter(([k])=>c[k]&&cfg.contas.some(x=>x.id===c[k])).map(([k,nome])=>{const ct=cfg.contas.find(x=>x.id===c[k]),s=saldoConta(ct,null,ms);
-      return `<div class="fx-card fin-ext" data-ext="${ct.id}" tabindex="0" role="button"><span>${esc(nome)} <button type="button" class="ajuda-b" data-ajuda="${k}" aria-label="Como funciona a caixinha de ${esc(nome)}">?</button></span><b>${money(s)}</b><span>${k==='imp'&&das!=null?(das<=0?'Guias do ano pagas':s>=das?`Cobre o DAS até dezembro (${money(das)}) ✓`:`DAS até dezembro: ${money(das)} · faltam ${money(das-s)}`):k==='desp'?'Pague daqui carro, combustível e contas':k==='mat'?'Compre os equipamentos daqui':k==='diz'?'Guardado para o dízimo':''}</span></div>`}).join('')}</div>
+      if(k==='mat'){if(Math.abs(s)<0.01)return '';return `<div class="fx-card fin-ext" data-ext="${ct.id}" tabindex="0" role="button"><span>${esc(ct.nome)} <span class="hint">(não é mais usada)</span></span><b>${money(s)}</b><span>Os materiais agora ficam na conta principal. <button class="linkbtn" data-cxdev="${ct.id}">Devolver para a conta</button></span></div>`}
+      return `<div class="fx-card fin-ext" data-ext="${ct.id}" tabindex="0" role="button"><span>${esc(nome)} <button type="button" class="ajuda-b" data-ajuda="${k}" aria-label="Como funciona a caixinha de ${esc(nome)}">?</button></span><b>${money(s)}</b><span>${k==='imp'&&das!=null?(das<=0?'Guias do ano pagas':s>=das?`Cobre o DAS até dezembro (${money(das)}) ✓`:`DAS até dezembro: ${money(das)} · faltam ${money(das-s)}`):k==='desp'?'Pague daqui carro, combustível e contas':k==='diz'?'Guardado para o dízimo':''}</span></div>`}).join('')}</div>
     ${pend.length||pp.length?`<div class="sep-pend"><b>Falta separar ${money(totPend)}</b><span class="hint">Separe no aplicativo do banco e toque em "Já separei".</span>
       ${pend.map(o=>{const its=sepCalc(o,o.pgto.valor,liqDe(o.pgto));return `<div class="sep-i"><div><b>${esc(cliNome(o))}</b> <span class="hint">· Nº ${nOrc(o.numero)} · recebido ${money(o.pgto.valor)} em ${dataBR(o.pgto.data)}</span><div class="hint">${its.map(x=>`${esc(x.nome)} ${money(x.v)}`).join(' · ')}</div></div><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-sep-pula="${o.id}">Não separar</button><button class="btn sm primary" data-sep="${o.id}">Já separei</button></div></div>`}).join('')}
       ${pp.map(({o,pc})=>{const its=sepCalc(o,parcValor(pc));return `<div class="sep-i"><div><b>${esc(cliNome(o))}</b> <span class="hint">· parcela ${pc.n}/${o.receber.parcelas.length} · recebida ${money(parcValor(pc))} em ${dataBR(pc.pago.data)}</span><div class="hint">${its.map(x=>`${esc(x.nome)} ${money(x.v)}`).join(' · ')}</div></div><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-sepp-pula="${o.id}|${pc.n}">Não separar</button><button class="btn sm primary" data-sepp="${o.id}|${pc.n}">Já separei</button></div></div>`}).join('')}</div>`
-      :'<p class="hint" style="margin:0">Tudo separado ✓. Ao registrar um pagamento, o app mostra quanto guardar em cada caixinha.</p>'}</section>`}
+      :'<p class="hint" style="margin:0">Tudo separado ✓. Ao registrar um pagamento, o app mostra quanto guardar em cada caixinha.</p>'}
+    <p class="hint" style="margin:0">Regra: <b>${fmtPct(regras().imp)}</b> de impostos e <b>${fmtPct(regras().desp)}</b> de despesas sobre a margem (o que entrou menos o custo dos materiais). <button class="linkbtn" id="cx_regras">Mudar porcentagens</button></p></section>`}
 // Botão "?" das caixinhas e do dízimo: explica o fundamento de cada uma.
-function ajudaCaixinha(k){const {imp,desp}=taxas(),d=dizCfg(),ex=1000,ul=a=>`<ul class="ajuda-l">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+function ajudaCaixinha(k){const R=regras(),d=dizCfg(),ul=a=>`<ul class="ajuda-l">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  // Exemplo fixo: serviço de R$ 3.000 com R$ 2.400 de material (custo).
+  const ex=3000,exm=2400,mg=ex-exm,ei=mg*R.imp/100,ed=mg*R.desp/100,el=mg-ei-ed,ez=d.ativo?(d.base==='bruto'?ex:el)*num(d.pct)/100:0,es=el-ez,ep=es*R.pl/100;
+  const conta=`<table class="ajuda-t"><tr><td>Cliente pagou</td><td>${money(ex)}</td></tr><tr><td>− Materiais (custo, ficam na conta para comprar)</td><td>${money(exm)}</td></tr><tr><td><b>= Margem do serviço</b></td><td><b>${money(mg)}</b></td></tr>
+    <tr><td>− Impostos (${fmtPct(R.imp)} da margem)</td><td>${money(ei)}</td></tr><tr><td>− Despesas (${fmtPct(R.desp)} da margem)</td><td>${money(ed)}</td></tr>${d.ativo?`<tr><td>− Dízimo (${fmtPct(d.pct)} ${d.base==='bruto'?'do que entrou':'do que sobrou'})</td><td>${money(ez)}</td></tr>`:''}
+    <tr><td><b>= Lucro do serviço</b></td><td><b>${money(es)}</b></td></tr><tr><td>Seu pró-labore (${fmtPct(R.pl)})</td><td>${money(ep)}</td></tr><tr><td>Fica para a empresa</td><td>${money(es-ep)}</td></tr></table>`;
   const T={
-    caix:['Como funcionam as caixinhas',`<p>Tudo o que o cliente paga cai na mesma conta, e aí parece que sobrou dinheiro. As caixinhas separam, a cada pagamento, a parte que <b>já tem dono</b>. <b>O que fica na conta principal é seu de verdade.</b></p>
-      ${ul(['<b>Impostos</b>: para o DAS e uma reserva.','<b>Despesas</b>: carro, combustível, ferramentas, celular.','<b>Equipamentos</b>: tudo o que o cliente pagou pelos equipamentos; você compra com ela e o que sobra fica lá.',d.ativo?'<b>Dízimo</b>: guardado até o dia de entregar.':''].filter(Boolean))}
-      <p><b>Passo a passo:</b> ao registrar um pagamento o app mostra quanto vai para cada caixinha. Você guarda esses valores na caixinha, porquinho ou cofrinho do banco e deixa marcado "Já separei". Se não der na hora, o pagamento fica em "Falta separar" até você tocar em "Já separei".</p>
-      <p><b>Para gastar:</b> ao pagar algo, escolha a caixinha certa em "Saiu da conta".</p><p><b>Pagamento no cartão:</b> informe o valor que cai na conta. A taxa da maquininha vira despesa e as caixinhas são calculadas sobre o que realmente entrou.</p>`],
-    imp:['Caixinha Impostos',`<p>No MEI você paga um valor fixo por mês, o <b>DAS</b>, de cerca de R$ 86, vendendo pouco ou muito. Emitir nota não gera imposto a mais.</p>
-      <p>Mesmo assim, o preço já tem <b>${fmtPct(imp)} de imposto</b> embutido. Essa parte vem para cá. Num serviço de ${money(ex)}, ficam <b>${money(ex*imp/100)}</b> aqui.</p>
-      ${ul(['Paga o <b>DAS todo mês</b> sem aperto: a guia marcada como paga sai daqui sozinha.','Garante uma folga se um dia passar do limite do MEI e virar ME, quando o imposto passa a ser uma porcentagem.','Ajuda no imposto de renda pessoa física, se precisar.'])}
-      <p>O cartão mostra se o que está guardado <b>cobre o DAS até dezembro</b>.</p>`],
-    desp:['Caixinha Despesas',`<p>É o dinheiro que <b>mantém a empresa rodando</b>. O preço tem <b>${fmtPct(desp)} de despesas</b>. Num serviço de ${money(ex)}, ficam <b>${money(ex*desp/100)}</b> aqui.</p>
-      ${ul(['Combustível, mecânico, IPVA e seguro do carro.','Ferramentas e equipamentos.','Celular, internet, anúncios, contador.'])}
-      <p><b>Para usar:</b> ao lançar o gasto, escolha <b>"Saiu da conta: Caixinha Despesas"</b>.</p>${num(desp)?'':'<p class="note">Sua porcentagem de despesas está em 0%. Ajuste em Empresa → Preços e impostos (10% a 15% costuma cobrir) e ela passa a entrar no preço.</p>'}`],
-    mat:['Caixinha Equipamentos',`<p>Guarda <b>todo o valor que o cliente pagou pelos equipamentos</b> (câmeras, interfones, fechaduras, cabos…). Não importa quanto custou na loja.</p>
-      <p><b>Exemplo:</b> o interfone saiu por <b>R$ 200</b> no orçamento e você compra por R$ 120. Vão <b>R$ 200</b> para a caixinha. Quando você paga os R$ 120 da loja com ela, os <b>R$ 80</b> que sobram ficam no saldo da caixinha de equipamentos.</p>
-      <ol class="ajuda-l"><li><b>Cliente pagou:</b> separe o valor dos equipamentos para a caixinha.</li><li><b>Comprou o material:</b> pague com a Caixinha Equipamentos (escolha ela em "Saiu da conta" ao marcar "Comprei" ou lançar a nota).</li><li><b>O que sobra</b> vai juntando ali: serve para comprar estoque, ferramenta ou cobrir um equipamento que deu defeito.</li></ol>
-      ${ul(['Com desconto no orçamento, o valor dos equipamentos acompanha o desconto.','Pagamento de 50%: vai metade agora e o resto quando quitar.','A mão de obra não entra aqui: ela fica com você (depois de impostos, despesas e dízimo).'])}`],
-    diz:['Caixinha Dízimo',`<p>Guarda o dízimo de cada serviço <b>até o dia de entregar</b>, para não misturar com o resto do dinheiro.</p>
-      ${ul([`A cada pagamento, ${fmtPct(d.pct)} ${d.base==='liquido'?'do que sobrou (depois de impostos, despesas e materiais)':'do que o cliente pagou'} entram na separação, junto com as outras caixinhas.`,'Quando você toca em "Entreguei", o valor sai daqui, se a caixinha tiver saldo.'])}`],
-    dizimo:['Dízimo',`<p>Seu propósito: <b>${fmtPct(d.pct)} de todos os serviços prestados pela DaylinTech</b>.</p>
-      ${ul([`<b>Devido do mês:</b> ${fmtPct(d.pct)} ${d.base==='liquido'?'do que sobrou de cada serviço (depois de impostos, despesas e materiais)':'de tudo o que os clientes pagaram'} no mês. Num serviço de ${money(ex)}, dá <b>${money(d.base==='liquido'?0:ex*num(d.pct)/100)}</b>${d.base==='liquido'?' sobre o que sobrar':''}.`,
-        '<b>Entregue:</b> tudo o que você lançou na categoria Dízimo naquele mês.','<b>Por serviço:</b> toque em "Entreguei" ao lado do serviço. O lançamento abre pronto, com valor, descrição e a OS, e o serviço fica com ✓.',
+    caix:['Como funcionam as caixinhas',`<p>Tudo o que o cliente paga cai na mesma conta, e aí parece que sobrou dinheiro. As caixinhas guardam, a cada pagamento, a parte que <b>já tem dono</b>: o imposto, as despesas e o dízimo.</p>
+      <p>Os impostos e as despesas são calculados sobre a <b>margem</b> (o que entrou menos o custo dos materiais), para um serviço com muito material não ficar negativo. Exemplo:</p>${conta}
+      <p><b>Os materiais e o lucro ficam na conta principal.</b> Você compra o material de lá e, do lucro, tira o seu pró-labore (quadro "Lucro e pró-labore").</p>
+      <p><b>Passo a passo:</b> ao registrar um pagamento o app mostra quanto vai para cada caixinha. Guarde esses valores na caixinha do banco e deixe marcado "Já separei". Se não der na hora, o pagamento fica em "Falta separar".</p>
+      <p><b>Para gastar:</b> ao pagar algo, escolha a caixinha certa em "Saiu da conta". <b>Cartão:</b> informe o valor que cai na conta; a taxa da maquininha sai antes da conta.</p>`],
+    imp:['Caixinha Impostos',`<p>No MEI você paga um valor fixo por mês, o <b>DAS</b>, de cerca de R$ 86, vendendo pouco ou muito.</p>
+      <p>Aqui entram <b>${fmtPct(R.imp)} da margem</b> de cada serviço. Num serviço de ${money(ex)} com ${money(exm)} de material, ficam <b>${money(ei)}</b>.</p>
+      ${ul(['Paga o <b>DAS todo mês</b> sem aperto: a guia marcada como paga sai daqui sozinha.','Garante uma folga se um dia passar do limite do MEI e virar ME.'])}
+      <p>O cartão mostra se o que está guardado <b>cobre o DAS até dezembro</b>. Se não cobrir, aumente a porcentagem.</p>`],
+    desp:['Caixinha Despesas',`<p>É o dinheiro que <b>mantém a empresa rodando</b>: <b>${fmtPct(R.desp)} da margem</b> de cada serviço. Num serviço de ${money(ex)} com ${money(exm)} de material, ficam <b>${money(ed)}</b>.</p>
+      ${ul(['Combustível, mecânico, IPVA e seguro do carro.','Ferramentas.','Celular, internet, anúncios, contador.'])}
+      <p><b>Para usar:</b> ao lançar o gasto, escolha <b>"Saiu da conta: Caixinha Despesas"</b>.</p>`],
+    mat:['Caixinha Equipamentos',`<p>Ela <b>não é mais usada</b>: o material agora fica na conta principal e você compra de lá. O lucro do serviço já desconta o custo do material.</p><p>Se ainda tem saldo nela, toque em <b>"Devolver para a conta"</b> para transferir para a conta principal.</p>`],
+    diz:['Caixinha Dízimo',`<p>Guarda o dízimo de cada serviço <b>até o dia de entregar</b>.</p>
+      ${ul([`A cada pagamento, ${fmtPct(d.pct)} ${d.base==='bruto'?'do que o cliente pagou':'do lucro (depois de materiais, impostos e despesas)'} entram na separação, junto com as outras caixinhas.`,'Quando você toca em "Entreguei", o valor sai daqui.'])}`],
+    dizimo:['Dízimo',`<p>Seu propósito: <b>${fmtPct(d.pct)} de todos os serviços prestados pela DaylinTech</b>, ${d.base==='bruto'?'sobre tudo o que o cliente pagou':'sobre o lucro de cada serviço'}.</p>
+      ${ul([`<b>Devido do mês:</b> soma do dízimo de cada pagamento recebido no mês. Num serviço de ${money(ex)} com ${money(exm)} de material, dá <b>${money(d.ativo?ez:(d.base==='bruto'?ex:el)*num(d.pct)/100)}</b>.`,
+        '<b>Entregue:</b> tudo o que você lançou na categoria Dízimo naquele mês.','<b>Por serviço:</b> toque em "Entreguei" ao lado do serviço.',
         '<b>Tudo de uma vez:</b> o botão "Entreguei R$ X" lança o que falta do mês.','<b>À mão:</b> em qualquer lançamento, use "Referente a um serviço" ou escreva a descrição.'])}
-      <p>Em "Configurar" você muda a porcentagem, a base do cálculo e a caixinha.</p>`]};
+      <p>Em "Configurar" você muda a porcentagem, a base do cálculo e a caixinha.</p>`],
+    pl:['Lucro e pró-labore',`<p><b>Pró-labore</b> é o seu salário de dono. Ele sai do <b>lucro</b> dos serviços, nunca do dinheiro do material, do imposto ou das despesas.</p>${conta}
+      ${ul([`<b>Lucro dos serviços:</b> soma do lucro de todos os pagamentos recebidos no mês.`,`<b>Seu pró-labore:</b> ${fmtPct(R.pl)} desse lucro. O resto fica para a empresa crescer (reserva, estoque, ferramenta).`,
+        '<b>Pode tirar:</b> seu pró-labore menos o que você já tirou no mês.','<b>Para tirar:</b> toque em "Retirar pró-labore", transfira para a sua conta pessoal e salve. Fica lançado como "Retirada do dono".',
+        'Serviço pago em parcelas entra no mês em que cada parcela foi recebida.','Se ainda falta comprar material de um serviço, deixe o dinheiro dele na conta: o app avisa quando o saldo está menor que o pró-labore.'])}
+      <p>Em "Porcentagens" você muda impostos, despesas e a sua parte do lucro.</p>`]};
   const [t,h]=T[k]||T.caix;openSheet(t,`<div class="ajuda">${h}</div>`,`<button class="btn primary" data-act="close">Entendi</button>`)}
+function regrasSheet(){const R=regras(),f=v=>String(num(v)).replace('.',',');
+  openSheet('Porcentagens',`<p class="muted" style="margin-top:0">Valem para os pagamentos registrados a partir de agora. Separações já feitas não mudam.</p>
+    <div class="form"><div class="field"><label for="rg_imp">Impostos (% da margem)</label><input id="rg_imp" inputmode="decimal" value="${f(R.imp)}"></div>
+      <div class="field"><label for="rg_desp">Despesas (% da margem)</label><input id="rg_desp" inputmode="decimal" value="${f(R.desp)}"></div>
+      <div class="field full"><label for="rg_pl">Seu pró-labore (% do lucro)</label><input id="rg_pl" inputmode="decimal" value="${f(R.pl)}"><span class="hint">O resto do lucro fica para a empresa (reserva, estoque, ferramenta nova).</span></div></div>
+    <p class="hint" style="margin:0"><b>Margem</b> = o que entrou − custo dos materiais. <b>Lucro</b> = margem − impostos − despesas − dízimo. O dízimo se configura no quadro Dízimo.</p>`,
+  `<button class="btn" data-act="close">Cancelar</button><button class="btn primary" id="rg_ok">Salvar</button>`,L=>{const $=id=>L.querySelector('#'+id);
+    $('rg_ok').onclick=async()=>{const r={imp:num($('rg_imp').value),desp:num($('rg_desp').value),pl:num($('rg_pl').value)};
+      if([r.imp,r.desp,r.pl].some(x=>x<0||x>100)||r.imp+r.desp>=100){toast('Confira as porcentagens.');return}
+      try{await salvarFinCfg({regras:r});closeSheet();toast('Porcentagens salvas')}catch(e){toast('Não foi possível salvar.')}}})}
+// Pró-labore do mês: lucro dos pagamentos recebidos no mês, a parte do dono, o que já tirou (lançamentos 'retirada') e o que pode tirar.
+function proLaboreMes(ym){const R=regras(),ps=[...S.orcamentos.filter(o=>o.pgto&&!o.pgto.parcelado&&num(o.pgto.valor)>0&&String(o.pgto.data||'').startsWith(ym)).map(o=>({o,data:o.pgto.data,r:resultadoPgto(o,o.pgto.valor,liqDe(o.pgto))})),
+    ...S.orcamentos.flatMap(o=>parcPagas(o).filter(pc=>String(pc.pago.data).startsWith(ym)).map(pc=>({o,data:pc.pago.data,parc:pc,r:resultadoPgto(o,parcValor(pc))})))].sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+  const soma=k=>r2(ps.reduce((t,x)=>t+x.r[k],0)),lucro=soma('sobra'),pl=r2(Math.max(0,lucro)*num(R.pl)/100);
+  const ret=(S.lancamentos||[]).filter(l=>l.tipo==='saida'&&l.cat==='retirada'&&String(l.data).startsWith(ym)),retirado=r2(ret.reduce((t,l)=>t+num(l.valor),0));
+  return {ps,recebido:soma('valor'),mat:soma('mat'),imp:soma('imp'),desp:soma('desp'),diz:soma('diz'),lucro,pl,empresa:r2(lucro-pl),retirado,pode:r2(Math.max(0,pl-retirado))}}
+function proLaboreHTML(){const ym=ui.finMes||ymHoje(),m=proLaboreMes(ym),R=regras(),cp=contaPadrao(),ct=finCfg().contas.find(x=>x.id===cp),saldo=ct?saldoConta(ct):null;
+  return `<section class="panel caix"><div class="spread" style="align-items:center"><h2 class="h2">Lucro e pró-labore de ${esc(mesNomeFin(ym).toLowerCase())} <button type="button" class="ajuda-b" data-ajuda="pl" aria-label="Como funciona">?</button></h2><button class="btn sm" id="pl_cfg">Porcentagens</button></div>
+    ${m.ps.length?`<div class="fx-cards"><div class="fx-card ${m.lucro<0?'bad':''}"><span>Lucro dos serviços</span><b>${money(m.lucro)}</b><span>de ${money(m.recebido)} recebidos</span></div>
+      <div class="fx-card"><span>Seu pró-labore (${fmtPct(R.pl)})</span><b>${money(m.pl)}</b><span>empresa fica com ${money(m.empresa)}</span></div>
+      <div class="fx-card ${m.pode>0?'ok':''}"><span>Pode tirar</span><b>${money(m.pode)}</b><span>${m.retirado?`já tirou ${money(m.retirado)}`:'ainda não tirou'}</span></div></div>
+    <details class="pl-det"><summary>Ver serviço por serviço</summary><div class="sep-pend">${m.ps.map(x=>`<div class="sep-i"><div><b>${esc(cliNome(x.o))}</b> <span class="hint">· Nº ${nOrc(x.o.numero)}${x.parc?` · parcela ${x.parc.n}`:''} · ${dataBR(x.data)}</span>
+      <div class="hint">Recebido ${money(x.r.valor)}${x.r.taxa>0.009?` · taxa ${money(x.r.taxa)}`:''} · materiais ${money(x.r.mat)} · impostos ${money(x.r.imp)} · despesas ${money(x.r.desp)}${x.r.diz?` · dízimo ${money(x.r.diz)}`:''}</div></div><b class="num" style="color:var(--${x.r.sobra<0?'bad':'ok'})">${x.r.sobra<0?'− ':''}${money(Math.abs(x.r.sobra))}</b></div>`).join('')}</div></details>
+    ${m.pode>0?`<button class="btn primary" id="pl_tirar" style="align-self:flex-start">Retirar pró-labore ${money(m.pode)}</button>${saldo!=null&&saldo<m.pode?`<p class="hint" style="margin:0;color:var(--bad)">O saldo de "${esc(ct.nome)}" (${money(saldo)}) está menor: pode ter material ainda para comprar ou conta para pagar. Tire só o que couber.</p>`:''}`:''}`
+    :'<p class="hint" style="margin:0">Nenhum pagamento recebido neste mês. Ao registrar um pagamento, o app calcula o lucro do serviço e quanto é seu.</p>'}</section>`}
 function caixinhasSheet(){const cfg=finCfg(),c0=finCfg().caixinhas||{},c={};
   // Começa pelo que está certo: conta própria que existe e não recebe pagamentos; senão uma conta com o nome da caixinha; senão criar.
   CAIX_CFG().forEach(([k,,nomeC])=>{const ok=c0[k]&&cfg.contas.some(x=>x.id===c0[k])&&!contaRecebe(c0[k])&&!CAIX.some(([j])=>j!==k&&c0[j]===c0[k]);
     const mesmo=cfg.contas.find(x=>normNome(x.nome)===normNome(nomeC)&&!contaRecebe(x.id));c[k]=ok?c0[k]:mesmo?mesmo.id:'novo'});
   const sel=(k,rot)=>`<div class="field"><label for="cx_${k}">${rot}</label><select id="cx_${k}"><option value="">Não usar</option><option value="novo" ${c[k]==='novo'?'selected':''}>Criar conta "${CAIX.find(x=>x[0]===k)[2]}" (começa em R$ 0)</option>${cfg.contas.map(x=>`<option value="${x.id}" ${c[k]===x.id?'selected':''}>${esc(x.nome)}${contaRecebe(x.id)?' (recebe pagamentos)':''}</option>`).join('')}</select></div>`;
-  const {imp,desp}=taxas();
-  openSheet('Caixinhas',`<p class="muted" style="margin-top:0">A cada pagamento, o app calcula quanto guardar: <b>${fmtPct(imp)}</b> para impostos e <b>${fmtPct(desp)}</b> para despesas (as mesmas porcentagens do preço, na aba Empresa) e o <b>valor cobrado pelos equipamentos</b> daquele orçamento.</p>
-    <div class="form">${sel('imp','Caixinha dos impostos')}${sel('desp','Caixinha das despesas')}${sel('mat','Caixinha dos materiais')}</div>
+  const {imp,desp}=regras();
+  openSheet('Caixinhas',`<p class="muted" style="margin-top:0">A cada pagamento, o app calcula quanto guardar: <b>${fmtPct(imp)}</b> para impostos e <b>${fmtPct(desp)}</b> para despesas, sobre a <b>margem</b> do serviço (o que entrou menos o custo dos materiais). Os materiais ficam na conta principal.</p>
+    <div class="form">${sel('imp','Caixinha dos impostos')}${sel('desp','Caixinha das despesas')}</div>
     <p class="hint" style="margin:0">Cada caixinha vira uma conta no Financeiro, com saldo e extrato. O DAS pago sai da caixinha dos impostos. Para pagar outras contas com o dinheiro de uma caixinha, escolha ela em "Saiu da conta".</p>
-    ${num(desp)?'':'<p class="note" style="margin:0">Sua porcentagem de despesas está em 0%. Ajuste em Empresa → Preços e impostos para a caixinha de despesas receber dinheiro.</p>'}`,
+    <button class="linkbtn" id="cx_pct" style="align-self:flex-start">Mudar as porcentagens</button>`,
   `<button class="btn" data-act="close">Cancelar</button><button class="btn primary" id="cx_ok">Salvar</button>`,L=>{const $=id=>L.querySelector('#'+id);
+    $('cx_pct').onclick=regrasSheet;
     $('cx_ok').onclick=async()=>{const contas=[...cfg.contas],nova={},hoje=hojeISO();
       CAIX_CFG().forEach(([k,,nomeC])=>{const v=$('cx_'+k).value;if(v==='novo'){const ct={id:uid(),nome:nomeC,saldoIni:0,dataIni:hoje};contas.push(ct);nova[k]=ct.id}else nova[k]=v||''});
-      if(!CAIX_CFG().some(([k])=>nova[k])){toast('Escolha pelo menos uma caixinha.');return}if(c0.diz)nova.diz=c0.diz;
+      if(!CAIX_CFG().some(([k])=>nova[k])){toast('Escolha pelo menos uma caixinha.');return}if(c0.diz)nova.diz=c0.diz;if(c0.mat)nova.mat=c0.mat; // a caixinha de equipamentos antiga fica só para devolver o saldo
       const pr=caixProblema(nova);if(pr){toast(pr);return}
       try{await salvarFinCfg({contas,caixinhas:{...nova,desde:c0.desde||hoje}});closeSheet();toast('Caixinhas prontas. Ao registrar um pagamento, o app mostra quanto separar.')}catch(e){toast('Não foi possível salvar.')}}})}
 /* ---------- Equipe: ajudantes e funcionários (view 'equipe', no menu Mais) ----------
@@ -3968,17 +4019,16 @@ async function verPagEq(id){const g=(S.pagequipe||[]).find(x=>x.id===id);if(!g)r
    finCfg().dizimo = {ativo, pct, base 'bruto'|'liquido'}; caixinha opcional finCfg().caixinhas.diz.
    Devido do mês = soma de dizimoDe() dos pagamentos recebidos no mês. Entregue = lançamentos de saída com categoria de dízimo
    (`ehDizimo`: 'dizimo' ou categoria criada com "dízimo" no nome). Lançamento com `orcId` marca o serviço como entregue. */
-const dizCfg=()=>{const d=finCfg().dizimo||{};return {ativo:false,pct:10,base:'bruto',...d}};
+const dizCfg=()=>{const d=finCfg().dizimo||{};return {ativo:false,pct:10,...d,base:d.base==='bruto'&&d.v2?'bruto':'lucro'}}; // antes da regra nova, 'bruto'/'liquido' viram 'lucro'
 const ehDizimo=c=>c==='dizimo'||normNome((finCats()[c]||[''])[0]).includes('dizimo');
-function dizimoDe(o,v,liq){liq=liq==null?num(v):num(liq);const d=dizCfg();if(!d.ativo)return 0;let base=liq;
-  if(d.base==='liquido'){const t=calc(o),{imp,desp}=taxas(),prop=t.total>0?Math.min(1,num(v)/t.total):0,mat=(o.itens||[]).filter(i=>!isMO(i)).reduce((s,i)=>s+num(i.custo)*num(i.qtd),0)*prop;base=Math.max(0,liq*(1-(imp+desp)/100)-mat)}
-  return r2(base*num(d.pct)/100)}
+function dizimoDe(o,v,liq){return resultadoPgto(o,v,liq).diz}
 function dizimoMes(ym){const ps=[...S.orcamentos.filter(o=>o.pgto&&!o.pgto.parcelado&&num(o.pgto.valor)>0&&String(o.pgto.data||'').startsWith(ym)).map(o=>({o,v:dizimoDe(o,o.pgto.valor,liqDe(o.pgto))})),
-    ...S.orcamentos.flatMap(o=>parcPagas(o).filter(pc=>String(pc.pago.data).startsWith(ym)).map(pc=>({o,v:dizimoDe(o,parcValor(pc)),parc:pc})))].filter(x=>x.v>0);
+    ...S.orcamentos.flatMap(o=>parcPagas(o).filter(pc=>String(pc.pago.data).startsWith(ym)).map(pc=>({o,v:dizimoDe(o,parcValor(pc)),parc:pc})))];
   const ls=(S.lancamentos||[]).filter(l=>l.tipo==='saida'&&ehDizimo(l.cat));
   const cxz=(caixCfg()||{}).diz;
   ps.forEach(x=>{const lx=ls.filter(l=>l.orcId===x.o.id);x.entregue=lx.reduce((t,l)=>t+num(l.valor),0);const sp=x.parc?x.parc.sep:x.o.pgto&&x.o.pgto.sep;
-    x.separado=!!(sp&&sp.itens&&sp.itens.some(i=>i.k==='diz'&&num(i.v)>0));x.foraCaixinha=cxz&&x.separado?lx.filter(l=>l.contaId!==cxz):[]});
+    x.separado=!!(sp&&sp.itens&&sp.itens.some(i=>i.k==='diz'&&num(i.v)>0));if(x.separado)x.v=num(sp.itens.find(i=>i.k==='diz').v);x.foraCaixinha=cxz&&x.separado?lx.filter(l=>l.contaId!==cxz):[]});
+  for(let k=ps.length-1;k>=0;k--)if(!(ps[k].v>0))ps.splice(k,1);
   const devido=ps.reduce((t,x)=>t+x.v,0),entregue=ls.filter(l=>String(l.data).startsWith(ym)).reduce((t,l)=>t+num(l.valor),0);
   return {ps,devido:r2(devido),entregue:r2(entregue),falta:r2(Math.max(0,devido-entregue))}}
 function dizEntregar(valor,desc,orcId,separado){const c=caixCfg()||{},ct=c.diz&&finCfg().contas.find(x=>x.id===c.diz);formLanc(null,{tipo:'saida',cat:'dizimo',valor,desc,orcId,contaId:ct&&(separado||saldoConta(ct)>=valor-0.009)?ct.id:contaPadrao()})} // separado na caixinha → a entrega sai dela // sai da caixinha só se ela tiver o valor
@@ -3986,7 +4036,7 @@ function dizimoHTML(){const d=dizCfg(),ym=ui.finMes||ymHoje();
   if(!d.ativo)return `<section class="panel caix"><div class="spread" style="align-items:center"><h2 class="h2">Dízimo <button type="button" class="ajuda-b" data-ajuda="dizimo" aria-label="Como funciona">?</button></h2><button class="btn sm" id="dz_cfg">Ligar</button></div><p class="hint" style="margin:0">Calcula o dízimo de cada serviço recebido e mostra quanto já foi entregue no mês.</p></section>`;
   const m=dizimoMes(ym),c=caixCfg(),ct=c&&c.diz&&finCfg().contas.find(x=>x.id===c.diz);
   return `<section class="panel caix"><div class="spread" style="align-items:center"><h2 class="h2">Dízimo de ${esc(mesNomeFin(ym).toLowerCase())} <button type="button" class="ajuda-b" data-ajuda="dizimo" aria-label="Como funciona">?</button></h2><button class="btn sm" id="dz_cfg">Configurar</button></div>
-    <div class="fx-cards"><div class="fx-card"><span>${fmtPct(d.pct)} ${d.base==='liquido'?'do que sobrou':'do que entrou'}</span><b>${money(m.devido)}</b><span>${m.ps.length} serviço${m.ps.length===1?'':'s'} recebido${m.ps.length===1?'':'s'}</span></div>
+    <div class="fx-cards"><div class="fx-card"><span>${fmtPct(d.pct)} ${d.base==='bruto'?'do que entrou':'do lucro'}</span><b>${money(m.devido)}</b><span>${m.ps.length} serviço${m.ps.length===1?'':'s'} recebido${m.ps.length===1?'':'s'}</span></div>
       <div class="fx-card ${m.falta>0?'':'ok'}"><span>Entregue</span><b>${money(m.entregue)}</b><span>${m.falta>0?`Falta ${money(m.falta)}`:m.devido?'Tudo entregue ✓':'—'}</span></div>
       ${ct?`<div class="fx-card fin-ext" data-ext="${ct.id}" tabindex="0" role="button"><span>${esc(ct.nome)} <button type="button" class="ajuda-b" data-ajuda="diz" aria-label="Como funciona a caixinha do dízimo">?</button></span><b>${money(saldoConta(ct))}</b><span>guardado para o dízimo</span></div>`:''}</div>
     ${m.ps.length?`<div class="sep-pend">${m.ps.map(x=>`<div class="sep-i"><div><b>${esc(cliNome(x.o))}</b> <span class="hint">· Nº ${nOrc(x.o.numero)} · recebido ${money(x.o.pgto.valor)} em ${dataBR(x.o.pgto.data)}</span><div class="hint">Dízimo ${money(x.v)}${x.separado?' · separado na caixinha ✓':''}${x.entregue>=x.v-0.009?' · entregue ✓':x.entregue>0?` · entregue ${money(x.entregue)}`:''}</div>${x.foraCaixinha.length?`<div class="hint" style="color:var(--bad)">O dízimo foi separado na caixinha, mas a entrega saiu de "${esc(contaNome(x.foraCaixinha[0].contaId))}" (saiu duas vezes). <button class="linkbtn" data-dzfix="${x.foraCaixinha[0].id}">Corrigir: tirar da caixinha</button></div>`:''}</div>${x.entregue>=x.v-0.009?'':`<button class="btn sm" data-dz="${x.o.id}">Entreguei</button>`}</div>`).join('')}</div>`:''}
@@ -3994,12 +4044,12 @@ function dizimoHTML(){const d=dizCfg(),ym=ui.finMes||ymHoje();
 function dizimoSheet(){const d=dizCfg(),c0=finCfg().caixinhas||{},cfg=finCfg(),temCx=c0.diz&&cfg.contas.some(x=>x.id===c0.diz);
   openSheet('Dízimo',`<label class="chk" style="display:flex"><input type="checkbox" id="dz_on" ${d.ativo?'checked':''}> <span><b>Separar o dízimo dos serviços</b></span></label>
     <div class="form"><div class="field"><label for="dz_pct">Porcentagem</label><input id="dz_pct" inputmode="decimal" value="${String(num(d.pct)).replace('.',',')}"></div>
-      <div class="field"><label for="dz_base">Calcular sobre</label><select id="dz_base"><option value="bruto" ${d.base!=='liquido'?'selected':''}>Tudo o que o cliente pagou</option><option value="liquido" ${d.base==='liquido'?'selected':''}>O que sobrou (depois de impostos, despesas e materiais)</option></select></div>
-      <div class="field full"><label for="dz_cx">Caixinha do dízimo</label><select id="dz_cx"><option value="">Não usar caixinha</option><option value="novo" ${temCx?'':'selected'}>Criar conta "Caixinha Dízimo" (começa em R$ 0)</option>${cfg.contas.filter(x=>!contaRecebe(x.id)).map(x=>`<option value="${x.id}" ${c0.diz===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select><span class="hint">Com caixinha, o dízimo entra na conta de separar de cada pagamento, junto com impostos, despesas e materiais.</span></div></div>`,
+      <div class="field"><label for="dz_base">Calcular sobre</label><select id="dz_base"><option value="lucro" ${d.base!=='bruto'?'selected':''}>O lucro (depois de materiais, impostos e despesas)</option><option value="bruto" ${d.base==='bruto'?'selected':''}>Tudo o que o cliente pagou</option></select></div>
+      <div class="field full"><label for="dz_cx">Caixinha do dízimo</label><select id="dz_cx"><option value="">Não usar caixinha</option><option value="novo" ${temCx?'':'selected'}>Criar conta "Caixinha Dízimo" (começa em R$ 0)</option>${cfg.contas.filter(x=>!contaRecebe(x.id)).map(x=>`<option value="${x.id}" ${c0.diz===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select><span class="hint">Com caixinha, o dízimo entra na conta de separar de cada pagamento, junto com impostos e despesas.</span></div></div>`,
   `<button class="btn" data-act="close">Cancelar</button><button class="btn primary" id="dz_ok">Salvar</button>`,L=>{const $=id=>L.querySelector('#'+id);
     $('dz_ok').onclick=async()=>{const pct=num($('dz_pct').value);if($('dz_on').checked&&!(pct>0&&pct<=100)){toast('Informe a porcentagem.');return}
       const contas=[...cfg.contas];let diz=$('dz_cx').value;if(diz==='novo'){const ct={id:uid(),nome:'Caixinha Dízimo',saldoIni:0,dataIni:hojeISO()};contas.push(ct);diz=ct.id}
-      try{await salvarFinCfg({contas,dizimo:{ativo:$('dz_on').checked,pct,base:$('dz_base').value},caixinhas:{...c0,diz:$('dz_on').checked?diz:'',desde:c0.desde||hojeISO()}});closeSheet();toast('Dízimo configurado')}catch(e){toast('Não foi possível salvar.')}}})}
+      try{await salvarFinCfg({contas,dizimo:{ativo:$('dz_on').checked,pct,base:$('dz_base').value,v2:true},caixinhas:{...c0,diz:$('dz_on').checked?diz:'',desde:c0.desde||hojeISO()}});closeSheet();toast('Dízimo configurado')}catch(e){toast('Não foi possível salvar.')}}})}
 /* ---------- Cartões de crédito (Financeiro → aba "Cartões") ----------
    finCfg().cartoes = [{id, nome, bandeira, limite, fecha (dia), vence (dia), contaPag (conta que paga a fatura)}].
    O cartão aparece como opção em "Saiu da conta" (campoConta com {cartao:true}): o gasto vira compra no cartão, conta como
@@ -4165,6 +4215,7 @@ function vFinGeral(app){
   ${finTabs('geral')}
   <div class="fin-contas">${cfg.contas.length?cfg.contas.filter(c=>!ehCaixinha(c.id)).map(c=>`<div class="fx-card fin-saldo fin-ext" data-ext="${c.id}" tabindex="0" role="button" aria-label="Extrato de ${esc(c.nome)}"><span>${esc(c.nome)} <span class="fin-ver">ver extrato ›</span></span><b class="${saldoConta(c,hoje,ms)<0?'neg':''}">${money(saldoConta(c,hoje,ms))}</b><span>saldo hoje · <button class="linkbtn" data-cf="${c.id}">conferir com o banco</button> · <button class="linkbtn" data-ce="${c.id}">editar</button></span></div>`).join('')+`<div class="row" style="gap:6px;align-self:center"><button class="btn sm" id="fn_tr">⇄ Transferir</button><button class="btn ghost sm" id="fn_conta">${svg(UI.plus)}Outra conta</button></div>`
     :`<div class="fx-card fin-saldo"><span>Saldo da conta</span><b>—</b><span>Informe quanto tem no banco hoje para o app acompanhar o saldo.</span><button class="btn primary sm" id="fn_conta" style="align-self:flex-start;margin-top:6px">Informar saldo</button></div>`}</div>
+  ${proLaboreHTML()}
   ${caixinhasHTML(ms)}
   ${dizimoHTML()}
   ${previsaoHTML()}
@@ -4185,7 +4236,9 @@ function vFinGeral(app){
   app.querySelectorAll('[data-sepp]').forEach(b=>b.onclick=()=>{const [id,n]=b.dataset.sepp.split('|');marcarSepParc(S.orcamentos.find(o=>o.id===id),+n,false)});app.querySelectorAll('[data-sepp-pula]').forEach(b=>b.onclick=()=>{const [id,n]=b.dataset.seppPula.split('|');marcarSepParc(S.orcamentos.find(o=>o.id===id),+n,true)});
   app.querySelectorAll('[data-recp]').forEach(b=>b.onclick=()=>{const [id,n]=b.dataset.recp.split('|'),o=S.orcamentos.find(x=>x.id===id);if(o)receberParcela(o,o.receber.parcelas.findIndex(pc=>pc.n===+n))});app.querySelectorAll('[data-regpg]').forEach(b=>b.onclick=()=>{const o=S.orcamentos.find(x=>x.id===b.dataset.regpg);if(o)registrarPagamento(o)});
   app.querySelectorAll('[data-pfat]').forEach(b=>b.onclick=()=>{const [id,ym]=b.dataset.pfat.split('|');pagarFatura(cartao(id),ym)});
-  $('cx_cfg').onclick=caixinhasSheet;$('dz_cfg').onclick=dizimoSheet;if($('dz_tudo'))$('dz_tudo').onclick=()=>{const m=dizimoMes(ui.finMes||ymHoje());dizEntregar(m.falta,`Dízimo de ${mesNomeFin(ui.finMes||ymHoje()).toLowerCase()}`,undefined,m.ps.some(x=>x.separado))};app.querySelectorAll('[data-dz]').forEach(b=>b.onclick=()=>{const x=dizimoMes(ui.finMes||ymHoje()).ps.find(y=>y.o.id===b.dataset.dz);if(x)dizEntregar(r2(x.v-x.entregue),`Dízimo · Nº ${nOrc(x.o.numero)} · ${cliNome(x.o)}`,x.o.id,x.separado)});app.querySelectorAll('[data-dzfix]').forEach(b=>b.onclick=async()=>{const l=(S.lancamentos||[]).find(y=>y.id===b.dataset.dzfix),cz=(caixCfg()||{}).diz;if(!l||!cz)return;if(await salvarOp('lancamentos',{...l,contaId:cz,atualizadoEm:new Date().toISOString()},'Corrigido: o dízimo agora sai da Caixinha Dízimo'))render()});app.querySelectorAll('[data-sep]').forEach(b=>b.onclick=()=>marcarSep(S.orcamentos.find(o=>o.id===b.dataset.sep),false));app.querySelectorAll('[data-sep-pula]').forEach(b=>b.onclick=()=>marcarSep(S.orcamentos.find(o=>o.id===b.dataset.sepPula),true));
+  $('cx_cfg').onclick=caixinhasSheet;$('dz_cfg').onclick=dizimoSheet;$('pl_cfg').onclick=regrasSheet;if($('cx_regras'))$('cx_regras').onclick=regrasSheet;
+  if($('pl_tirar'))$('pl_tirar').onclick=()=>{const ym=ui.finMes||ymHoje(),m=proLaboreMes(ym);formLanc(null,{tipo:'saida',cat:'retirada',valor:m.pode,desc:`Pró-labore de ${mesNomeFin(ym).toLowerCase()}`})};
+  app.querySelectorAll('[data-cxdev]').forEach(b=>b.onclick=e=>{e.stopPropagation();transfSheet(null,b.dataset.cxdev)});if($('dz_tudo'))$('dz_tudo').onclick=()=>{const m=dizimoMes(ui.finMes||ymHoje());dizEntregar(m.falta,`Dízimo de ${mesNomeFin(ui.finMes||ymHoje()).toLowerCase()}`,undefined,m.ps.some(x=>x.separado))};app.querySelectorAll('[data-dz]').forEach(b=>b.onclick=()=>{const x=dizimoMes(ui.finMes||ymHoje()).ps.find(y=>y.o.id===b.dataset.dz);if(x)dizEntregar(r2(x.v-x.entregue),`Dízimo · Nº ${nOrc(x.o.numero)} · ${cliNome(x.o)}`,x.o.id,x.separado)});app.querySelectorAll('[data-dzfix]').forEach(b=>b.onclick=async()=>{const l=(S.lancamentos||[]).find(y=>y.id===b.dataset.dzfix),cz=(caixCfg()||{}).diz;if(!l||!cz)return;if(await salvarOp('lancamentos',{...l,contaId:cz,atualizadoEm:new Date().toISOString()},'Corrigido: o dízimo agora sai da Caixinha Dízimo'))render()});app.querySelectorAll('[data-sep]').forEach(b=>b.onclick=()=>marcarSep(S.orcamentos.find(o=>o.id===b.dataset.sep),false));app.querySelectorAll('[data-sep-pula]').forEach(b=>b.onclick=()=>marcarSep(S.orcamentos.find(o=>o.id===b.dataset.sepPula),true));
   $('fn_nf').onclick=importarNota;$('fn_novo').onclick=()=>formLanc();$('fn_conta').onclick=()=>contaSheet();if($('fn_tr'))$('fn_tr').onclick=()=>transfSheet();
   app.querySelectorAll('[data-ext]').forEach(c=>{const ab=()=>extratoConta(cfg.contas.find(x=>x.id===c.dataset.ext));c.onclick=e=>{if(e.target.closest('button'))return;ab()};c.onkeydown=e=>{if(e.key==='Enter')ab()}});
   app.querySelectorAll('[data-cf]').forEach(b=>b.onclick=e=>{e.stopPropagation();conferirSaldo(cfg.contas.find(c=>c.id===b.dataset.cf))});
@@ -4311,8 +4364,8 @@ function receberParcela(o,i){const cur=S.orcamentos.find(x=>x.id===o.id)||o,r=cu
     <div class="field"><label for="rp_d">Data</label><input id="rp_d" type="date" value="${hojeISO()}"></div>
     ${campoConta('rp_ct',r.contaId,'Entrou na conta')}<div class="field full" id="rp_sep"></div></div>`,
   `<button class="btn" data-act="close">Cancelar</button><button class="btn primary" id="rp_ok">Recebi</button>`,L=>{const $=id=>L.querySelector('#'+id);
-    const sep=()=>{const its=sepCalc(cur,num($('rp_v').value)),el=$('rp_sep');if(!caixCfg()||!its.length){el.innerHTML='';return}const marc=$('rp_sc')?$('rp_sc').checked:true;
-      el.innerHTML=`<div class="sep-box"><label class="chk" style="display:flex"><input type="checkbox" id="rp_sc" ${marc?'checked':''}> <span><b>Já separei para as caixinhas</b> <span class="hint">(desmarcado, fica em "Falta separar")</span></span></label>${sepLinhasHTML(its,num($('rp_v').value))}</div>`};
+    const sep=()=>{const its=sepCalc(cur,num($('rp_v').value)),el=$('rp_sep'),v=num($('rp_v').value);if(!caixCfg()||!its.length){el.innerHTML=v>0?`<div class="sep-box"><b>Resultado desta parcela</b>${resultadoHTML(resultadoPgto(cur,v),true)}</div>`:'';return}const marc=$('rp_sc')?$('rp_sc').checked:true;
+      el.innerHTML=`<div class="sep-box"><label class="chk" style="display:flex"><input type="checkbox" id="rp_sc" ${marc?'checked':''}> <span><b>Já separei para as caixinhas</b> <span class="hint">(desmarcado, fica em "Falta separar")</span></span></label>${sepLinhasHTML(its,resultadoPgto(cur,num($('rp_v').value)))}</div>`};
     sep();$('rp_v').addEventListener('input',sep);
     $('rp_ok').onclick=async()=>{const v=num($('rp_v').value);if(!(v>0)){toast('Informe o valor.');return}const contaId=lerConta($('rp_ct')),data=$('rp_d').value||hojeISO();
       const np={...pc,pago:{data,valor:v,contaId}};if($('rp_sc')&&$('rp_sc').checked)np.sep={data,de:contaId,itens:sepCalc(cur,v).map(({k,v,para})=>({k,v,para}))};
