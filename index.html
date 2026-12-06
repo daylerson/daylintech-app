@@ -458,7 +458,7 @@ body.apresentacao .internal{display:none!important}
 .pj-ed{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}.pj-tab{display:flex;flex-direction:column;gap:6px}.pj-tab>div{display:flex;flex-direction:column}.pj-tab i,.pj-t i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
 .pj-bl{padding:6px 0 14px}.pj-h{font-weight:700;font-size:15px;margin:2px 0 8px;color:var(--paper-ink,#0f172a)}.pj-img{display:block;max-width:100%;height:auto;margin:0 auto 10px;border-radius:8px}.pj-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 16px}.pj-leg .pj-t,.pj-leg .pj-p{grid-column:1/-1}
 .pj-cam{display:flex;gap:9px;align-items:flex-start;font-size:12.5px}.pj-cam .pj-n{min-width:24px;height:24px;font-size:12.5px}.pj-cam>div{display:flex;flex-direction:column;gap:1px}.pj-p{font-size:12.5px;margin:0}.pj-t{width:100%;border-collapse:collapse;font-size:12px}.pj-t th,.pj-t td{text-align:left;padding:5px 6px;border-bottom:1px solid #e5e9f0}.pj-t th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
-.caix{display:flex;flex-direction:column;gap:10px}.ajuda-t{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 8px}.ajuda-t td{padding:4px 0;border-bottom:1px solid var(--line)}.ajuda-t td:last-child{text-align:right;white-space:nowrap;padding-left:10px}.pl-det summary{cursor:pointer;color:var(--brand);font-weight:600;padding:4px 0}.sep-box{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:4px}.sep-l{display:flex;justify-content:space-between;gap:10px;font-size:14px}.sep-t{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}.sep-pend{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}.sep-i{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}
+.caix{display:flex;flex-direction:column;gap:10px}.mt-ls{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px}.mt-l{display:flex;align-items:flex-start;gap:8px;font-size:14px}.ajuda-t{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 8px}.ajuda-t td{padding:4px 0;border-bottom:1px solid var(--line)}.ajuda-t td:last-child{text-align:right;white-space:nowrap;padding-left:10px}.pl-det summary{cursor:pointer;color:var(--brand);font-weight:600;padding:4px 0}.sep-box{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:4px}.sep-l{display:flex;justify-content:space-between;gap:10px;font-size:14px}.sep-t{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}.sep-pend{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}.sep-i{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}
 .pinlock{position:fixed;inset:0;z-index:9999;background:radial-gradient(120% 70% at 50% 0%,#1452B0 0%,#0A1C3D 55%,#06122A 100%);color:#F1F5FB;display:flex;align-items:center;justify-content:center;padding:24px 16px;overflow:auto}
 .pinlock::before{content:"";position:fixed;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#1452B0 0 70%,#F07A12 70% 100%)}body.pin-on{overflow:hidden}
 .pl-in{width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center;gap:10px}.pl-logo{width:112px;height:112px;border-radius:50%;object-fit:contain;background:#fff;padding:6px;border:3px solid #F07A12;box-shadow:0 0 0 5px rgba(20,82,176,.55),0 10px 30px rgba(0,0,0,.35)}
@@ -1000,10 +1000,10 @@ function vHome(app){
   const semLoja=mats.filter(p=>!fornEf(p));
   const recentes=mats.filter(p=>{const d=diasDesde(dataPreco(p));return d!=null&&d<=30}).sort((a,b)=>String(dataPreco(b)).localeCompare(String(dataPreco(a)))).slice(0,3);
   const enviados=os.filter(o=>o.status==='enviado').sort((a,b)=>String(a.criadoEm).localeCompare(String(b.criadoEm)));
-  const comprasPend=os.filter(o=>o.status==='aprovado'||o.status==='execucao').filter(o=>(o.itens||[]).some((i,ix)=>!isMO(i)&&!(o.comprados||{})[ix]));
+  const comprasPend=matAbertos();
   const upd=[];
   if(enviados.length){const d=diasDesde(enviados[0].criadoEm);upd.push(`<button class="up-i" data-nav="inicio"><span class="up-dot info"></span><span><b>${enviados.length} orçamento${enviados.length===1?'':'s'} aguardando resposta</b><span class="hint">${d>2?`O mais antigo foi enviado há ${d} dias. Vale ligar para o cliente.`:'Acompanhe e faça contato se demorar.'}</span></span></button>`)}
-  comprasPend.slice(0,3).forEach(o=>upd.push(`<button class="up-i" data-open-orc="${o.id}"><span class="up-dot ok"></span><span><b>Comprar materiais: ${esc(cliNome(o))}</b><span class="hint">Orçamento Nº ${nOrc(o.numero)} aprovado. Abra a lista de compras.</span></span></button>`));
+  if(comprasPend.length)upd.push(`<button class="up-i internal" data-matnav="1"><span class="up-dot warn"></span><span><b>Materiais para comprar: ${comprasPend.length} serviço${comprasPend.length===1?'':'s'}</b><span class="hint">${esc(comprasPend.slice(0,3).map(o=>cliNome(o)).join(', '))}${comprasPend.length>3?'…':''}. Registre a compra e a nota no Financeiro → Materiais.</span></span></button>`);
   if(antigos.length)upd.push(`<button class="up-i internal" data-nav="catalogo"><span class="up-dot warn"></span><span><b>${antigos.length} preço${antigos.length===1?'':'s'} com mais de 30 dias</b><span class="hint">${esc(antigos.slice(0,3).map(p=>p.nome).join(', '))}${antigos.length>3?'…':''}. Peça uma cotação nova.</span></span></button>`);
   if(semLoja.length)upd.push(`<button class="up-i internal" data-nav="catalogo"><span class="up-dot muted"></span><span><b>${semLoja.length} produto${semLoja.length===1?'':'s'} sem loja cadastrada</b><span class="hint">Cadastre onde comprar para comparar preços.</span></span></button>`);
   recentes.forEach(p=>{const ef=fornEf(p);upd.push(`<button class="up-i internal" data-edit-prod="${p.id}"><span class="up-dot brand"></span><span><b>Preço atualizado: ${esc(p.nome)}</b><span class="hint">${money(p.custo)}${ef?` na ${esc(ef.f.nome)}`:''} · ${fmtDate(dataPreco(p))}</span></span></button>`)});
@@ -2778,7 +2778,7 @@ function vOS(app){
   ${o.tipo==='os'?(()=>{const t=calc(o),its=o.itens||[];return `<section class="panel"><div class="spread" style="align-items:center"><h2 class="h2">Cobrança</h2><span class="hint">opcional</span></div>
     ${its.length?`<div class="list">${its.map(i=>`<div class="li"><div><div class="t">${esc(i.nome)}</div><div class="d">${String(num(i.qtd)).replace('.',',')} × ${money(i.preco)}</div></div><div class="r"><span class="num">${money(num(i.preco)*num(i.qtd))}</span></div></div>`).join('')}</div><div class="spread"><b>Total</b><b>${money(t.total)}</b></div>`
       :`<p class="muted" style="margin:0">${o.osTipo==='garantia'?'Atendimento em garantia: sem custo para o cliente.':'Sem cobrança. Se for cobrar a visita, materiais ou mão de obra, adicione aqui.'}</p>`}
-    <div class="row"><button class="btn ${its.length?'':'primary'}" id="ox_cob">${its.length?'Editar valores':'Cobrar: adicionar materiais e mão de obra'}</button>${t.total>0?`<button class="btn" id="ox_pg">${o.pgto?'Editar pagamento':'Registrar pagamento'}</button>${o.pgto?`<button class="btn" id="ox_rc">Recibo</button><button class="btn" id="ox_nf">${o.nfse?'Nota ✓':'Emitir nota'}</button>`:''}`:''}</div>
+    <div class="row"><button class="btn ${its.length?'':'primary'}" id="ox_cob">${its.length?'Editar valores':'Cobrar: adicionar materiais e mão de obra'}</button>${its.length?'<button class="btn danger" id="ox_cobx">Excluir cobrança</button>':''}${t.total>0?`<button class="btn" id="ox_pg">${o.pgto?'Editar pagamento':'Registrar pagamento'}</button>${o.pgto?`<button class="btn" id="ox_rc">Recibo</button><button class="btn" id="ox_nf">${o.nfse?'Nota ✓':'Emitir nota'}</button>`:''}`:''}</div>
     ${t.total>0&&!o.pgto?`<div class="field"><label for="ox_lk">Link de pagamento do cartão</label><input id="ox_lk" inputmode="url" value="${esc(o.linkPagamento||'')}" placeholder="https://…"><span class="hint">Gere na maquininha com o valor de ${money(t.total)} e cole aqui antes de enviar. O cliente recebe o link da OS com "Copiar código Pix" e "Pagar com cartão".</span></div>`:''}</section>`})():''}
   <section class="panel"><h2 class="h2">Fotos antes do serviço</h2>${grade('antes')}</section>
   <section class="panel"><h2 class="h2">Fotos depois do serviço</h2>${grade('depois')}</section>
@@ -2798,6 +2798,11 @@ function vOS(app){
     try{await addFotos(o,inp.dataset.add,fs);toast(fs.length>1?'Fotos salvas':'Foto salva')}catch(err){toast(/espaço/i.test(err&&err.message||'')?'Sem espaço no navegador para mais fotos.':'Não foi possível salvar a foto. Tente de novo.')}});
   $('ox_ed').onclick=()=>agendar(o);$('ox_gc').onclick=()=>gcalOS(o);
   if($('ox_cob'))$('ox_cob').onclick=()=>editarOrc(o);
+  if($('ox_cobx'))$('ox_cobx').onclick=()=>{const cur=S.orcamentos.find(x=>x.id===o.id)||o,cps=comprasMatO(cur);
+    confirmSheet('Excluir a cobrança?',`Os valores saem da OS e ela fica sem cobrança.${cur.pgto||cur.receber?' <b>O pagamento registrado também será apagado</b> (sai do Financeiro).':''}${cps.length?` As compras de material lançadas (${money(cps.reduce((t,l)=>t+num(l.valor),0))}) continuam no Financeiro.`:''}`,'Excluir cobrança',async()=>{
+      const n={...cur,itens:[],descontoPct:0,atualizadoEm:new Date().toISOString()};['pgto','receber','linkPagamento','comprados','comprasOk','valorFechado','descServico','pixModo','pixValor','pixPct','nfse'].forEach(k=>delete n[k]);
+      if(sb&&cur.linkToken){try{await sb.from('propostas').delete().eq('orcamento_id',cur.id)}catch(e){}delete n.linkToken}
+      try{await store.save('orcamentos',n);toast('Cobrança excluída')}catch(e){toast('Não foi possível salvar.')}})};
   if($('ox_lk'))$('ox_lk').addEventListener('change',e=>{const v=normUrl(e.target.value);
     store.save('orcamentos',{...(S.orcamentos.find(x=>x.id===o.id)||o),linkPagamento:v,atualizadoEm:new Date().toISOString()}).then(()=>toast(v?'Link do cartão salvo':'Link removido'),erro)});if($('ox_pg'))$('ox_pg').onclick=()=>registrarPagamento(o);if($('ox_rc'))$('ox_rc').onclick=()=>verRecibo(o.id);if($('ox_nf'))$('ox_nf').onclick=()=>nfseSheet(o);
   if($('os_ini'))$('os_ini').onclick=()=>salvarAgenda(o,{inicio:new Date().toISOString()}).then(()=>toast('Serviço iniciado'),erro);
@@ -3718,7 +3723,8 @@ function formLanc(l,pre={}){const n=!l,cfg=finCfg();l=l||{id:uid(),tipo:pre.tipo
           if(tipo()==='saida'){const x=parc();if(x.n>1||x.modo==='parcela'){Object.assign(o,{parcelas:x.n,valorModo:x.modo,valorDigitado:x.dig,valorCompra:x.compra,valor:x.lanc});if(x.k>1)o.parcIni=x.k}}}else delete o.fatura
         if(await salvarOp('lancamentos',o,'Lançamento salvo'))closeSheet();else{b.disabled=false;b.textContent='Salvar'}}
       catch(e){b.disabled=false;b.textContent='Salvar';toast('Não foi possível enviar a foto da nota. Confira a internet e tente de novo.')}};
-    if(!n)$('lc_del').onclick=()=>confirmSheet('Excluir lançamento?','Este lançamento será apagado.','Excluir',async()=>{try{await store.remove('lancamentos',l.id);(l.anexos||[]).forEach(a=>{if(a.p&&sb)sb.storage.from(FOTOS_BUCKET).remove([a.p]).catch(()=>{})});toast('Excluído')}catch(e){toast('Não foi possível excluir.')}});
+    if(!n)$('lc_del').onclick=()=>confirmSheet('Excluir lançamento?',l.matIx?'Esta compra de material será apagada e os itens voltam para "Materiais para comprar".':'Este lançamento será apagado.','Excluir',async()=>{try{await store.remove('lancamentos',l.id);
+      if(l.matIx&&l.orcId){const o=S.orcamentos.find(x=>x.id===l.orcId);if(o){const c={...(o.comprados||{})};l.matIx.forEach(k=>delete c[k]);await store.save('orcamentos',{...o,comprados:c})}}(l.anexos||[]).forEach(a=>{if(a.p&&sb)sb.storage.from(FOTOS_BUCKET).remove([a.p]).catch(()=>{})});toast('Excluído')}catch(e){toast('Não foi possível excluir.')}});
   })}
 function contaSheet(c){const n=!c;c=c||{id:uid(),nome:finCfg().contas.length?'Dinheiro (caixa)':'Conta da empresa',dataIni:hojeISO()};
   openSheet(n?'Saldo da conta':'Editar conta',`<p class="muted" style="margin-top:0">Informe quanto tem hoje na conta. A partir daí o app soma as entradas e tira as saídas sozinho.</p><div class="form">
@@ -3770,7 +3776,63 @@ async function relatorioMes(ym){const r=resumoMes(ym),temFoto=r.doMes.some(m=>m.
       await baixar(nome,f,'application/pdf');const t=(fiscal().titular||{}).contadorTel;let num_=soDig(t);if(num_.length>=10){if(num_.length<=11)num_='55'+num_;window.open('https://wa.me/'+num_+'?text='+encodeURIComponent(txt+'\n(PDF em anexo)'),'_blank','noopener')}
       toast('PDF salvo. Anexe na conversa com o contador.')};
   })}
-function vFinanceiro(app){(ui.finAba==='fixas'?vFinFixas:ui.finAba==='cartoes'?vFinCartoes:vFinGeral)(app)}
+/* ---------- Materiais para comprar (Financeiro → aba "Materiais") ----------
+   Orçamentos/OS fechados (vendido) com material ainda não comprado (o.comprados[ix]) e sem o.comprasOk.
+   "Comprei" (compraMatSheet) cria um lançamento de saída cat 'material' com orcId, matIx (itens), nf, anexos e conta (ou
+   cartão), marca os itens em o.comprados e grava a nota em o.notas[ix] (garantia). Excluir o lançamento desmarca os itens.
+   "Não precisa comprar" marca sem lançar gasto (já tinha, cliente forneceu). */
+const custoItemCat=i=>{const pr=i.produtoId&&S.produtos.find(x=>x.id===i.produtoId);return pr&&num(pr.custo)>0?num(pr.custo):num(i.custo)};
+const matItensO=o=>(o.itens||[]).map((i,ix)=>({i,ix})).filter(x=>!isMO(x.i));
+const matPendO=o=>o.comprasOk?[]:matItensO(o).filter(x=>!(o.comprados||{})[x.ix]);
+const matAbertos=()=>S.orcamentos.filter(o=>vendido(o)&&matPendO(o).length).sort((a,b)=>String(dataFech(a)).localeCompare(String(dataFech(b))));
+const dataFech=o=>String((o.aceite&&o.aceite.data)||(o.pgto&&o.pgto.data)||(o.agenda&&o.agenda.data)||o.criadoEm||'').slice(0,10);
+const comprasMatO=o=>(S.lancamentos||[]).filter(l=>l.orcId===o.id&&l.matIx).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+function compraMatSheet(o){const cur=S.orcamentos.find(x=>x.id===o.id)||o,pend=matPendO(cur);if(!pend.length){toast('Todos os materiais deste serviço já estão marcados.');return}
+  const lojaDe=i=>{const pr=i.produtoId&&S.produtos.find(x=>x.id===i.produtoId),ef=pr&&fornEf(pr);return ef&&ef.f&&ef.f.nome||''};
+  const loja0=(pend.map(x=>lojaDe(x.i)).find(Boolean))||'';let digitou=false;
+  openSheet('Comprei os materiais',`<p class="muted" style="margin-top:0">${esc(cliNome(cur))} · ${cur.tipo==='os'?'OS':'Orçamento'} Nº ${nOrc(cur.numero)}</p>
+    <div class="field full"><label>Marque o que você comprou agora</label><div class="mt-ls">${pend.map(x=>`<label class="chk mt-l"><input type="checkbox" data-mi="${x.ix}" checked> <span>${String(num(x.i.qtd)).replace('.',',')} × ${esc(x.i.nome)} <span class="hint">· custo ${money(custoItemCat(x.i)*num(x.i.qtd))}</span></span></label>`).join('')}</div><span class="hint" id="mt_est"></span></div>
+    <div class="form"><div class="field"><label for="mt_v">Quanto pagou (R$)</label><input id="mt_v" inputmode="decimal"></div>
+      <div class="field"><label for="mt_d">Data</label><input id="mt_d" type="date" value="${hojeISO()}"></div>
+      <div class="field"><label for="mt_l">Loja</label><input id="mt_l" value="${esc(loja0)}" placeholder="Onde comprou"></div>
+      <div class="field"><label for="mt_nf">Nº da nota fiscal <span class="hint">(opcional)</span></label><input id="mt_nf" inputmode="numeric"></div>
+      ${campoConta('mt_ct','','Saiu da conta',{cartao:true})}
+      <div class="field full"><label>Nota fiscal ou comprovante</label><div id="mt_fotos"></div><span class="hint">Foto da nota ou PDF. Fica guardada no Financeiro e na garantia dos equipamentos.</span></div></div>`,
+  `<button class="btn left" id="mt_np">Não precisa comprar</button><button class="btn" data-act="close">Cancelar</button><button class="btn primary" id="mt_ok">Salvar compra</button>`,L=>{const $=id=>L.querySelector('#'+id),wf=campoFotos($('mt_fotos'),[],{max:4,rotulo:'Nota'});
+    const marc=()=>[...L.querySelectorAll('[data-mi]:checked')].map(x=>+x.dataset.mi);
+    const est=()=>{const ix=marc(),v=r2(pend.filter(x=>ix.includes(x.ix)).reduce((t,x)=>t+custoItemCat(x.i)*num(x.i.qtd),0));$('mt_est').textContent=`${ix.length} de ${pend.length} marcados · custo estimado ${money(v)}`;if(!digitou)$('mt_v').value=v?v.toFixed(2).replace('.',','):''};
+    est();L.querySelectorAll('[data-mi]').forEach(x=>x.onchange=est);$('mt_v').oninput=()=>{digitou=true};
+    const marcarItens=async(ix,extra={})=>{const o2=S.orcamentos.find(x=>x.id===cur.id)||cur,comprados={...(o2.comprados||{})};ix.forEach(k=>comprados[k]=true);
+      await store.save('orcamentos',{...o2,comprados,...(extra.notas?{notas:{...(o2.notas||{}),...extra.notas}}:{}),atualizadoEm:new Date().toISOString()})};
+    $('mt_np').onclick=()=>{const ix=marc();if(!ix.length){toast('Marque os itens.');return}
+      confirmSheet('Não precisa comprar?',`${ix.length} ite${ix.length===1?'m':'ns'} ficam marcados como resolvidos, sem lançar gasto (por exemplo: já tinha no estoque ou o cliente forneceu).`,'Marcar',async()=>{try{await marcarItens(ix);toast('Marcado')}catch(e){toast('Não foi possível salvar.')}})};
+    $('mt_ok').onclick=async()=>{const ix=marc(),v=num($('mt_v').value);if(!ix.length){toast('Marque o que você comprou.');return}if(!(v>0)){toast('Informe quanto pagou.');return}
+      const b=$('mt_ok');b.disabled=true;const id=uid();let anexos=[];try{anexos=await wf.salvar(id,'fin')}catch(e){b.disabled=false;toast('Não foi possível enviar a nota. Confira a internet.');return}
+      const data=$('mt_d').value||hojeISO(),loja=$('mt_l').value.trim(),nf=$('mt_nf').value.trim();
+      const l={id,tipo:'saida',data,valor:v,desc:`Materiais · Nº ${nOrc(cur.numero)} · ${cliNome(cur)}`,fornecedor:loja,cat:'material',contaId:lerConta($('mt_ct')),forma:'pix',anexos,orcId:cur.id,matIx:ix,nf:nf?{numero:nf,chave:''}:null,criadoEm:new Date().toISOString()};
+      const ok=await salvarOp('lancamentos',l,'Compra registrada');if(!ok){b.disabled=false;return}
+      const o2=S.orcamentos.find(x=>x.id===cur.id)||cur,notas={};ix.forEach(k=>{const n=(o2.notas||{})[k];if(!n||!n.nf)notas[k]={...(n||{}),nf:nf||(n&&n.nf)||'',data,revenda:loja}});
+      try{await marcarItens(ix,{notas})}catch(e){toast('A compra foi lançada, mas não deu para marcar os itens.')}closeSheet()}})}
+function vFinMateriais(app){const ab=matAbertos(),hoje=hojeISO(),antigos=ab.filter(o=>o.status==='concluido'&&dataFech(o)&&dataFech(o)<addDiasISO(hoje,-30));
+  const regs=(S.lancamentos||[]).filter(l=>l.matIx).sort((a,b)=>String(b.data).localeCompare(String(a.data))).slice(0,15);
+  app.innerHTML=`<div class="spread"><div><div class="eyebrow">Dinheiro da empresa</div><h1 class="h1">Financeiro</h1></div></div>${finTabs('materiais')}
+    <section class="panel caix"><div class="spread" style="align-items:center"><h2 class="h2">Materiais para comprar</h2><span class="hint">${ab.length} serviço${ab.length===1?'':'s'}</span></div>
+      <p class="hint" style="margin:0">Serviços fechados com material que ainda não foi registrado. Ao comprar, toque em <b>Comprei</b>, coloque o valor e a foto da nota: a saída entra no Financeiro e a nota vai para a garantia.</p>
+      ${ab.length?`<div class="sep-pend">${ab.map(o=>{const pend=matPendO(o),tot=matItensO(o).length,est=pend.reduce((t,x)=>t+custoItemCat(x.i)*num(x.i.qtd),0),cps=comprasMatO(o),pago=cps.reduce((t,l)=>t+num(l.valor),0);
+        return `<div class="sep-i"><div><b>${esc(cliNome(o))}</b> <span class="hint">· ${o.tipo==='os'?'OS':'Nº'} ${nOrc(o.numero)} · ${esc(STATUS[o.status]||o.status)}${dataFech(o)?' desde '+dataBR(dataFech(o)):''}</span>
+          <div class="hint">Falta${pend.length===1?'':'m'} ${pend.length} de ${tot} ite${tot===1?'m':'ns'} · custo estimado ${money(est)}${cps.length?` · já comprou ${money(pago)}`:''}</div>
+          <div class="hint">${esc(pend.slice(0,3).map(x=>x.i.nome).join(', '))}${pend.length>3?'…':''}</div></div>
+          <div class="row" style="gap:6px"><button class="btn sm" data-mlista="${o.id}">Lista</button><button class="btn sm primary" data-mcomp="${o.id}">Comprei</button></div></div>`}).join('')}</div>
+        ${antigos.length?`<button class="btn sm" id="mt_ant" style="align-self:flex-start">Marcar ${antigos.length} serviço${antigos.length===1?'':'s'} concluído${antigos.length===1?'':'s'} há mais de 30 dias como resolvido${antigos.length===1?'':'s'}</button>`:''}`
+        :'<p class="hint" style="margin:0">Tudo comprado ✓</p>'}</section>
+    <section class="panel caix"><h2 class="h2">Compras de material registradas</h2>
+      ${regs.length?`<div class="list">${regs.map(l=>{const o=S.orcamentos.find(x=>x.id===l.orcId);return `<div class="li fin-m" data-mlanc="${l.id}" tabindex="0" role="button"><span class="fin-s saida">−</span><div><div class="t">${esc(o?cliNome(o):l.desc)}</div><div class="d">${dataBR(l.data)}${l.fornecedor?' · '+esc(l.fornecedor):''} · ${l.matIx.length} ite${l.matIx.length===1?'m':'ns'}${contaNome(l.contaId)?' · '+esc(contaNome(l.contaId)):''}${l.nf&&l.nf.numero?' · NF '+esc(l.nf.numero):''}${l.anexos&&l.anexos.length?' · 📎 nota':' · <span style="color:var(--bad)">sem foto da nota</span>'}</div></div><div class="r"><span class="num" style="color:var(--bad)">− ${money(l.valor)}</span></div></div>`}).join('')}</div>`:'<p class="hint" style="margin:0">Nenhuma compra registrada ainda.</p>'}</section>`;
+  ligarFin(app);
+  app.querySelectorAll('[data-mcomp]').forEach(b=>b.onclick=()=>compraMatSheet(S.orcamentos.find(o=>o.id===b.dataset.mcomp)));
+  app.querySelectorAll('[data-mlista]').forEach(b=>b.onclick=()=>listaCompras(b.dataset.mlista));
+  app.querySelectorAll('[data-mlanc]').forEach(x=>{const ab2=()=>formLanc((S.lancamentos||[]).find(l=>l.id===x.dataset.mlanc));x.onclick=ab2;x.onkeydown=e=>{if(e.key==='Enter')ab2()}});
+  const ant=app.querySelector('#mt_ant');if(ant)ant.onclick=()=>confirmSheet('Marcar como resolvidos?',`${antigos.length} serviço${antigos.length===1?'':'s'} concluído${antigos.length===1?'':'s'} há mais de 30 dias sai${antigos.length===1?'':'em'} da lista (o material provavelmente já foi comprado antes do app). Nada é lançado no Financeiro.`,'Marcar',async()=>{try{for(const o of antigos)await store.save('orcamentos',{...o,comprasOk:true});toast('Pronto')}catch(e){toast('Não foi possível salvar.')}})}
+function vFinanceiro(app){(ui.finAba==='fixas'?vFinFixas:ui.finAba==='cartoes'?vFinCartoes:ui.finAba==='materiais'?vFinMateriais:vFinGeral)(app)}
 /* ---------- Caixinhas: separar imposto, despesas e materiais de cada pagamento ----------
    finCfg().caixinhas = {imp, desp, mat (ids de contas do Financeiro), desde (AAAA-MM-DD)}.
    o.pgto.sep = {data, de (conta de origem), itens:[{k, v, para}]} → separado (vira transferências em movimentos());
@@ -4464,7 +4526,7 @@ function pagarConta(oc){const cf=oc.cf,cfg=finCfg(),comp=cf.freq==='anual'?Strin
       let anexos;try{anexos=await wf.salvar(id,'fin')}catch(e){b.disabled=false;toast('Não foi possível enviar o comprovante.');return}
       const ref=cf.freq==='anual'?comp:ymTxt(comp);
       if(await salvarOp('lancamentos',{id,tipo:'saida',valor:vl,data:$('py_d').value||hojeISO(),desc:`${cf.nome}${cf.freq==='unica'?'':` (${ref}${oc.parcela?`, parcela ${oc.parcela}/${cf.parcelas}`:''})`}`,cat:cf.cat||'outros',forma:$('py_f').value,contaId:lerConta($('py_c')),contaFixaId:cf.id,competencia:comp,anexos,criadoEm:new Date().toISOString()},'Pagamento lançado'))closeSheet();else b.disabled=false}})}
-const finTabs=aba=>`<div class="op-tabs" role="tablist">${[['geral','Visão geral'],['cartoes',`Cartões${cartoes().length?` (${cartoes().length})`:''}`],['fixas',`Contas fixas${(S.contasfixas||[]).length?` (${(S.contasfixas||[]).filter(c=>c.ativo!==false).length})`:''}`]].map(([k,l])=>`<button role="tab" aria-selected="${aba===k}" data-fin-aba="${k}">${l}</button>`).join('')}</div>`;
+const finTabs=aba=>`<div class="op-tabs" role="tablist">${[['geral','Visão geral'],['cartoes',`Cartões${cartoes().length?` (${cartoes().length})`:''}`],['fixas',`Contas fixas${(S.contasfixas||[]).length?` (${(S.contasfixas||[]).filter(c=>c.ativo!==false).length})`:''}`],['materiais',`Materiais${matAbertos().length?` (${matAbertos().length})`:''}`]].map(([k,l])=>`<button role="tab" aria-selected="${aba===k}" data-fin-aba="${k}">${l}</button>`).join('')}</div>`;
 function previsaoHTML(){const dias=+ui.finPrev||30,p=previsao(dias),hoje=hojeISO();
   const linha=(nome,v,quando,sinal,acao,extra='')=>`<div class="pv-l"><span class="fin-s ${sinal>0?'entrada':'saida'}">${sinal>0?'+':'−'}</span><div><b>${esc(nome)}</b><span class="hint">${quando}${extra}</span></div><b class="num" style="color:var(--${sinal>0?'ok':'bad'})">${sinal>0?'+':'−'} ${money(v)}</b>${acao}</div>`;
   const pag=[...p.pagar.map(o=>({o,v:o.vence})),...p.extras.map(x=>({x,v:x.vence}))].sort((a,b)=>a.v.localeCompare(b.v));
@@ -5162,9 +5224,10 @@ function vProposta(app){
 document.addEventListener('click',e=>{
   if(e.target.closest('a[href]'))return;
   const cpy=e.target.closest('[data-copy]');if(cpy){copyText(cpy.dataset.copy);return}
-  const t=e.target.closest('[data-ed],[data-nav],[data-act],[data-status],[data-cat],[data-open-orc],[data-edit-prod],[data-edit-cli],[data-q],[data-rm],[data-grupo],[data-close-scrim]');
+  const t=e.target.closest('[data-matnav],[data-ed],[data-nav],[data-act],[data-status],[data-cat],[data-open-orc],[data-edit-prod],[data-edit-cli],[data-q],[data-rm],[data-grupo],[data-close-scrim]');
   if(!t)return;
   if(t.hasAttribute('data-close-scrim')){if(e.target===t)closeSheet();return}
+  if(t.dataset.matnav){closeSheet();ui.finAba='materiais';go('financeiro');return}
   if(t.dataset.nav){closeSheet();ui.busca='';go(t.dataset.nav);return}
   const a=t.dataset.act;
   if(a==='close'){closeSheet();return}
