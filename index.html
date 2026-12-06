@@ -3776,6 +3776,80 @@ async function relatorioMes(ym){const r=resumoMes(ym),temFoto=r.doMes.some(m=>m.
       await baixar(nome,f,'application/pdf');const t=(fiscal().titular||{}).contadorTel;let num_=soDig(t);if(num_.length>=10){if(num_.length<=11)num_='55'+num_;window.open('https://wa.me/'+num_+'?text='+encodeURIComponent(txt+'\n(PDF em anexo)'),'_blank','noopener')}
       toast('PDF salvo. Anexe na conversa com o contador.')};
   })}
+/* ---------- Relatórios em PDF (Financeiro → "Relatórios") ----------
+   Período `p` = 'AAAA-MM' (mês) ou 'AAAA' (ano inteiro): os filtros usam startsWith(p), então servem para os dois.
+   relPDFSheet(spec) mostra a prévia com mês/ano, PDF e Compartilhar. Cada relatório é um html(p, comFotos) no visual do recibo. */
+const perNome=p=>p.length===4?'Ano de '+p:mesNomeFin(p),perAntFim=p=>p.length===4?(+p-1)+'-12-31':ymMais(p,-1)+'-31',perFim=p=>p.length===4?p+'-12-31':p+'-31';
+const perArq=p=>p.length===4?p:p;
+function relPaper(tit,p,corpo){const e=S.empresa;return `<div class="paper"><div class="pp-band"><div class="pp-id"><img class="pp-logo2" src="${LOGO}" alt="${esc(e.nome)}"></div><div class="pp-num"><div class="k">${esc(tit)}</div><div class="n">${esc(perNome(p))}</div></div></div><div class="pp-stripe"></div>
+  <div class="pp-body">${corpo}<p class="desc">${esc(e.nome)}${e.cnpj?' · CNPJ '+esc(e.cnpj):''} · gerado pelo app em ${new Date().toLocaleDateString('pt-BR')}.</p></div></div>`}
+const relTab=(linhas,vazio)=>`<table class="pp-table"><tbody>${linhas.join('')||`<tr><td>${vazio||'Nada neste período.'}</td></tr>`}</tbody></table>`;
+const relV=(v,cor)=>`<td class="v"${cor?` style="color:${cor}"`:''}>${v}</td>`;
+const relFotos=(lista)=>lista.map(x=>({...x,s:fotoSync(x.a)})).filter(x=>x.s).map(x=>`<div><div class="pp-cat">${esc(x.t)}</div><img src="${x.s}" alt="" style="max-width:100%;max-height:900px;display:block;margin:0 auto"></div>`).join('');
+// Extrato de uma conta (banco, dinheiro ou caixinha)
+function relContaHTML(c,p,comFotos){const ms=movimentos().filter(m=>m.contaId===c.id&&m.data>=iniConta(c)),ini=saldoConta(c,perAntFim(p),ms),doP=ms.filter(m=>m.data.startsWith(p)).sort((a,b)=>a.data.localeCompare(b.data));
+  let sal=ini;const ent=doP.filter(m=>m.tipo==='entrada').reduce((t,m)=>t+m.valor,0),sai=doP.filter(m=>m.tipo==='saida').reduce((t,m)=>t+m.valor,0);
+  const ls=doP.map(m=>{sal+=sinal(m)*m.valor;return `<tr><td>${dataBR(m.data)}</td><td><div style="font-weight:600">${esc(m.desc||catNomeFin(m.cat))}</div><div class="desc">${esc([catNomeFin(m.cat),m.fornecedor,m.nf&&m.nf.numero?'NF '+m.nf.numero:''].filter(Boolean).join(' · '))}</div></td>${relV((m.tipo==='entrada'?'+ ':'− ')+money(m.valor),m.tipo==='entrada'?'#1a7f45':'#b42318')}${relV(money(sal))}</tr>`});
+  return relPaper('Extrato · '+c.nome,p,`<div class="pp-cond"><div><b>Saldo no início</b><br>${money(ini)}</div><div><b>Entradas</b><br>${money(ent)}</div><div><b>Saídas</b><br>${money(sai)}</div><div><b>Saldo no fim</b><br>${money(ini+ent-sai)}</div></div>
+    <div><div class="pp-cat">Movimentos (${doP.length})</div>${relTab(ls)}</div>${comFotos?relFotos(doP.flatMap(m=>(m.anexos||[]).map(a=>({a,t:`Comprovante: ${m.desc||catNomeFin(m.cat)} · ${dataBR(m.data)} · ${money(m.valor)}`})))):''}`)}
+// Todas as contas: quadro de saldos e o extrato de cada uma
+function relContasHTML(p){const cs=finCfg().contas,ms=movimentos();
+  const lin=cs.map(c=>{const m2=ms.filter(m=>m.contaId===c.id&&m.data>=iniConta(c)),ini=saldoConta(c,perAntFim(p),m2),d=m2.filter(m=>m.data.startsWith(p)),e=d.filter(m=>m.tipo==='entrada').reduce((t,m)=>t+m.valor,0),sa=d.filter(m=>m.tipo==='saida').reduce((t,m)=>t+m.valor,0);return {c,ini,e,sa,fim:ini+e-sa}});
+  const lin2=lin.filter(x=>Math.abs(x.ini)>=0.01||x.e||x.sa);lin.length=0;lin.push(...lin2);const tot=k=>lin.reduce((t,x)=>t+x[k],0);
+  return relPaper('Saldos das contas',p,`<div><div class="pp-cat">Resumo por conta</div><table class="pp-table"><tbody><tr><td><b>Conta</b></td><td class="v"><b>Início</b></td><td class="v"><b>Entradas</b></td><td class="v"><b>Saídas</b></td><td class="v"><b>Fim</b></td></tr>
+    ${lin.map(x=>`<tr><td>${esc(x.c.nome)}</td>${relV(money(x.ini))}${relV('+ '+money(x.e),'#1a7f45')}${relV('− '+money(x.sa),'#b42318')}${relV('<b>'+money(x.fim)+'</b>')}</tr>`).join('')}
+    <tr><td><b>Total</b></td>${relV(money(tot('ini')))}${relV(money(tot('e')))}${relV(money(tot('sa')))}${relV('<b>'+money(tot('fim'))+'</b>')}</tr></tbody></table></div>
+    <p class="desc">Transferências entre contas aparecem como entrada numa conta e saída na outra.</p>`)+lin.filter(x=>x.e||x.sa).map(x=>relContaHTML(x.c,p)).join('')}
+// Lucro e pró-labore
+function relPLHTML(p){const m=proLaboreMes(p),R=regras(),d=dizCfg(),ret=(S.lancamentos||[]).filter(l=>l.tipo==='saida'&&l.cat==='retirada'&&String(l.data).startsWith(p)).sort((a,b)=>String(a.data).localeCompare(String(b.data))),soma=k=>r2(m.ps.reduce((t,x)=>t+x.r[k],0));
+  const L=(t,v,b)=>`<tr><td>${b?'<b>'+t+'</b>':t}</td>${relV(b?'<b>'+v+'</b>':v)}</tr>`;
+  return relPaper('Lucro e pró-labore',p,`<div class="pp-cond"><div><b>Recebido</b><br>${money(m.recebido)}</div><div><b>Lucro dos serviços</b><br>${money(m.lucro)}</div><div><b>Pró-labore (${fmtPct(R.pl)})</b><br>${money(m.pl)}</div><div><b>Já retirado</b><br>${money(m.retirado)}</div></div>
+    <div><div class="pp-cat">Resumo</div>${relTab([L(`Recebido de ${m.ps.length} pagamento${m.ps.length===1?'':'s'}`,money(m.recebido)),soma('taxa')>0.009?L('− Taxas do cartão',money(soma('taxa'))):'',L(`− Impostos (${fmtPct(R.imp)})`,money(m.imp)),L('− Materiais (preço de custo)',money(m.mat)),L(`− Poupança (${fmtPct(R.poup)})`,money(soma('poup'))),m.diz?L(`− Dízimo (${fmtPct(d.pct)})`,money(m.diz)):'',L('= Lucro dos serviços',money(m.lucro),1),L(`Pró-labore (${fmtPct(R.pl)})`,money(m.pl)),L(`Lucro da empresa (${fmtPct(100-num(R.pl))})`,money(m.empresa)),L('Já retirado',money(m.retirado)),L(m.retirado>m.pl+0.009?'Retirado a mais':'Ainda pode retirar',money(Math.abs(m.pl-m.retirado)),1)])}</div>
+    <div><div class="pp-cat">Serviço por serviço</div><table class="pp-table"><tbody><tr><td><b>Serviço</b></td><td class="v"><b>Recebido</b></td><td class="v"><b>Materiais</b></td><td class="v"><b>Imp. + poup. + dízimo</b></td><td class="v"><b>Lucro</b></td><td class="v"><b>Pró-labore</b></td></tr>
+      ${m.ps.map(x=>`<tr><td><div style="font-weight:600">${esc(cliNome(x.o))}</div><div class="desc">Nº ${nOrc(x.o.numero)}${x.parc?` · parcela ${x.parc.n}`:''} · ${dataBR(x.data)}</div></td>${relV(money(x.r.valor))}${relV(money(x.r.mat))}${relV(money(r2(x.r.imp+x.r.poup+x.r.diz+x.r.taxa)))}${relV(money(x.r.sobra),x.r.sobra<0?'#b42318':'')}${relV(money(x.r.pl))}</tr>`).join('')||'<tr><td>Nenhum pagamento.</td></tr>'}</tbody></table></div>
+    <div><div class="pp-cat">Retiradas</div>${relTab(ret.map(l=>`<tr><td>${dataBR(l.data)}</td><td>${esc(l.desc||'Pró-labore')}${contaNome(l.contaId)?` <span class="desc">· ${esc(contaNome(l.contaId))}</span>`:''}</td>${relV(money(l.valor))}</tr>`),'Nenhuma retirada.')}</div>`)}
+// Materiais: compras registradas no período e o que ainda falta comprar
+function relMatHTML(p,comFotos){const cps=(S.lancamentos||[]).filter(l=>l.matIx&&String(l.data).startsWith(p)).sort((a,b)=>String(a.data).localeCompare(String(b.data))),tot=cps.reduce((t,l)=>t+num(l.valor),0),ab=matAbertos();
+  return relPaper('Compras de materiais',p,`<div class="pp-cond"><div><b>Compras registradas</b><br>${cps.length}</div><div><b>Total gasto</b><br>${money(tot)}</div><div><b>Sem foto da nota</b><br>${cps.filter(l=>!(l.anexos&&l.anexos.length)).length}</div><div><b>Serviços com material a comprar</b><br>${ab.length}</div></div>
+    <div><div class="pp-cat">Compras</div>${relTab(cps.map(l=>{const o=S.orcamentos.find(x=>x.id===l.orcId);return `<tr><td>${dataBR(l.data)}</td><td><div style="font-weight:600">${esc(o?cliNome(o)+' · Nº '+nOrc(o.numero):l.desc)}</div><div class="desc">${esc((o?l.matIx.map(k=>(o.itens[k]||{}).nome).filter(Boolean):[]).join(', '))}</div><div class="desc">${esc([l.fornecedor,l.nf&&l.nf.numero?'NF '+l.nf.numero:'',contaNome(l.contaId)].filter(Boolean).join(' · '))}</div></td>${relV(money(l.valor))}</tr>`}),'Nenhuma compra registrada.')}</div>
+    <div><div class="pp-cat">Ainda falta comprar (hoje)</div>${relTab(ab.map(o=>{const pd=matPendO(o);return `<tr><td><div style="font-weight:600">${esc(cliNome(o))} · Nº ${nOrc(o.numero)}</div><div class="desc">${esc(pd.map(x=>String(num(x.i.qtd)).replace('.',',')+' × '+x.i.nome).join(', '))}</div></td>${relV(money(pd.reduce((t,x)=>t+custoItemCat(x.i)*num(x.i.qtd),0)))}</tr>`}),'Tudo comprado.')}</div>
+    ${comFotos?relFotos(cps.flatMap(l=>(l.anexos||[]).map(a=>({a,t:`Nota: ${l.desc} · ${dataBR(l.data)} · ${money(l.valor)}`})))):''}`)}
+// Dízimo
+function relDizHTML(p){const m=dizimoMes(p),d=dizCfg(),ls=(S.lancamentos||[]).filter(l=>l.tipo==='saida'&&ehDizimo(l.cat)&&String(l.data).startsWith(p)).sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+  return relPaper('Dízimo',p,`<div class="pp-cond"><div><b>Dízimo devido (${fmtPct(d.pct)} ${d.base==='bruto'?'do recebido':'do lucro'})</b><br>${money(m.devido)}</div><div><b>Entregue</b><br>${money(m.entregue)}</div><div><b>${m.falta>0?'Falta entregar':'Situação'}</b><br>${m.falta>0?money(m.falta):'Tudo entregue'}</div></div>
+    <div><div class="pp-cat">Por serviço</div>${relTab(m.ps.map(x=>`<tr><td><div style="font-weight:600">${esc(cliNome(x.o))} · Nº ${nOrc(x.o.numero)}</div><div class="desc">${x.parc?`parcela ${x.parc.n} · `:''}${x.entregue>=x.v-0.009?'entregue':x.entregue>0?'entregue '+money(x.entregue):'a entregar'}</div></td>${relV(money(x.v))}</tr>`),'Nenhum serviço recebido.')}</div>
+    <div><div class="pp-cat">Entregas</div>${relTab(ls.map(l=>`<tr><td>${dataBR(l.data)}</td><td>${esc(l.desc||'Dízimo')}</td>${relV(money(l.valor))}</tr>`),'Nenhuma entrega.')}</div>`)}
+function relPDFSheet(sp,p){p=p||ui.finMes||ymHoje();const ehAno=p.length===4,anoAt=ymHoje().slice(0,4),temF=!!sp.fotos;
+  openSheet(sp.titulo,`<div class="row fin-mes" style="gap:6px;flex-wrap:wrap;justify-content:center"><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm ${ehAno?'':'primary'}" id="rp_m">Mês</button><button class="btn sm ${ehAno?'primary':''}" id="rp_a">Ano inteiro</button></span><button class="iconbtn" id="rp_ant" aria-label="Anterior">${svg(UI.back)}</button><b>${esc(perNome(p))}</b><button class="iconbtn" id="rp_prox" aria-label="Próximo" ${(ehAno?p>=anoAt:p>=ymHoje())?'disabled':''} style="transform:scaleX(-1)">${svg(UI.back)}</button></div>
+    ${temF?'<label class="chk" style="display:flex"><input type="checkbox" id="rp_f"> <span>Incluir as fotos das notas e comprovantes</span></label>':''}<div class="paper-wrap">${sp.html(p,false)}</div>`,
+  `<button class="btn" id="rp_dl">${svg(UI.dl)}Baixar PDF</button><button class="btn primary" id="rp_sh">Compartilhar</button>`,L=>{L.querySelector('.sheet').style.maxWidth='860px';const $=id=>L.querySelector('#'+id);
+    $('rp_ant').onclick=()=>relPDFSheet(sp,ehAno?String(+p-1):ymMais(p,-1));$('rp_prox').onclick=()=>relPDFSheet(sp,ehAno?String(+p+1):ymMais(p,1));
+    $('rp_a').onclick=()=>{if(!ehAno)relPDFSheet(sp,p.slice(0,4))};$('rp_m').onclick=()=>{if(ehAno)relPDFSheet(sp,p===anoAt?ymHoje():p+'-12')};
+    const nome=`${sp.arq}-${p}-${arqNome(S.empresa.nome||'DaylinTech')}.pdf`;
+    const gera=async()=>{const f=temF&&$('rp_f').checked;if(f){toast('Carregando as fotos…');await Promise.all(sp.fotos(p).map(a=>fotoSrc(a).catch(()=>null)))}return new File([await htmlPDF(sp.html(p,f))],nome,{type:'application/pdf'})};
+    $('rp_dl').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{await baixar(nome,await gera(),'application/pdf');toast('PDF salvo.')}catch(x){toast('Não foi possível gerar o PDF.')}b.disabled=false};
+    $('rp_sh').onclick=async e=>{const b=e.currentTarget;b.disabled=true;let f;try{f=await gera()}catch(x){b.disabled=false;toast('Não foi possível gerar o PDF.');return}b.disabled=false;
+      if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:sp.titulo});return}catch(x){if(x&&x.name==='AbortError')return}}
+      await baixar(nome,f,'application/pdf');toast('PDF salvo. Anexe onde quiser enviar.')}})}
+const REL={
+  conta:c=>({titulo:'Extrato · '+c.nome,arq:'Extrato-'+arqNome(c.nome),html:(p,f)=>relContaHTML(c,p,f),fotos:p=>movimentos().filter(m=>m.contaId===c.id&&m.data.startsWith(p)).flatMap(m=>m.anexos||[])}),
+  contas:()=>({titulo:'Saldos de todas as contas',arq:'Contas',html:p=>relContasHTML(p)}),
+  pl:()=>({titulo:'Lucro e pró-labore',arq:'Pro-labore',html:p=>relPLHTML(p)}),
+  mat:()=>({titulo:'Compras de materiais',arq:'Materiais',html:(p,f)=>relMatHTML(p,f),fotos:p=>(S.lancamentos||[]).filter(l=>l.matIx&&String(l.data).startsWith(p)).flatMap(l=>l.anexos||[])}),
+  diz:()=>({titulo:'Dízimo',arq:'Dizimo',html:p=>relDizHTML(p)})};
+function relatoriosSheet(){const cs=finCfg().contas,ym=ui.finMes||ymHoje();
+  const it=(id,t,h)=>`<button class="up-i" data-rel="${id}" style="width:100%"><span class="up-dot info"></span><span><b>${t}</b><span class="hint">${h}</span></span></button>`;
+  openSheet('Relatórios em PDF',`<p class="muted" style="margin-top:0">Escolha o relatório. Na próxima tela você troca o mês ou escolhe o ano inteiro, baixa ou compartilha.</p>
+    <div class="list" style="gap:6px;display:flex;flex-direction:column">
+      ${it('geral','Financeiro completo (para o contador)','Entradas, saídas, categorias e lançamentos do mês, com planilha.')}
+      ${it('contas','Saldos de todas as contas','Saldo no início e no fim, entradas e saídas de cada conta, com o extrato de cada uma.')}
+      ${it('pl','Lucro e pró-labore','Lucro serviço por serviço, seu pró-labore e as retiradas.')}
+      ${it('mat','Compras de materiais','Compras por cliente com loja e nota, e o que falta comprar.')}
+      ${dizCfg().ativo?it('diz','Dízimo','Dízimo de cada serviço e as entregas.'):''}
+      <div class="pp-cat" style="margin:8px 0 2px">Extrato de uma conta</div>
+      ${cs.map(c=>it('c:'+c.id,esc(c.nome),'Movimentos com o saldo depois de cada um.')).join('')}</div>`,
+  `<button class="btn primary" data-act="close">Fechar</button>`,L=>{L.querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>{const k=b.dataset.rel;
+    if(k==='geral')relatorioMes(ym);else if(k.startsWith('c:'))relPDFSheet(REL.conta(cs.find(c=>c.id===k.slice(2))),ym);else relPDFSheet(REL[k](),ym)})})}
 /* ---------- Materiais para comprar (Financeiro → aba "Materiais") ----------
    Orçamentos/OS fechados (vendido) com material ainda não comprado (o.comprados[ix]) e sem o.comprasOk.
    "Comprei" (compraMatSheet) cria um lançamento de saída cat 'material' com orcId, matIx (itens), nf, anexos e conta (ou
@@ -3816,7 +3890,7 @@ function compraMatSheet(o){const cur=S.orcamentos.find(x=>x.id===o.id)||o,pend=m
 function vFinMateriais(app){const ab=matAbertos(),hoje=hojeISO(),antigos=ab.filter(o=>o.status==='concluido'&&dataFech(o)&&dataFech(o)<addDiasISO(hoje,-30));
   const regs=(S.lancamentos||[]).filter(l=>l.matIx).sort((a,b)=>String(b.data).localeCompare(String(a.data))).slice(0,15);
   app.innerHTML=`<div class="spread"><div><div class="eyebrow">Dinheiro da empresa</div><h1 class="h1">Financeiro</h1></div></div>${finTabs('materiais')}
-    <section class="panel caix"><div class="spread" style="align-items:center"><h2 class="h2">Materiais para comprar</h2><span class="hint">${ab.length} serviço${ab.length===1?'':'s'}</span></div>
+    <section class="panel caix"><div class="spread" style="align-items:center"><h2 class="h2">Materiais para comprar</h2><button class="btn sm" id="mt_pdf">${svg(UI.dl)}Relatório PDF</button></div>
       <p class="hint" style="margin:0">Serviços fechados com material que ainda não foi registrado. Ao comprar, toque em <b>Comprei</b>, coloque o valor e a foto da nota: a saída entra no Financeiro e a nota vai para a garantia.</p>
       ${ab.length?`<div class="sep-pend">${ab.map(o=>{const pend=matPendO(o),tot=matItensO(o).length,est=pend.reduce((t,x)=>t+custoItemCat(x.i)*num(x.i.qtd),0),cps=comprasMatO(o),pago=cps.reduce((t,l)=>t+num(l.valor),0);
         return `<div class="sep-i"><div><b>${esc(cliNome(o))}</b> <span class="hint">· ${o.tipo==='os'?'OS':'Nº'} ${nOrc(o.numero)} · ${esc(STATUS[o.status]||o.status)}${dataFech(o)?' desde '+dataBR(dataFech(o)):''}</span>
@@ -3828,6 +3902,7 @@ function vFinMateriais(app){const ab=matAbertos(),hoje=hojeISO(),antigos=ab.filt
     <section class="panel caix"><h2 class="h2">Compras de material registradas</h2>
       ${regs.length?`<div class="list">${regs.map(l=>{const o=S.orcamentos.find(x=>x.id===l.orcId);return `<div class="li fin-m" data-mlanc="${l.id}" tabindex="0" role="button"><span class="fin-s saida">−</span><div><div class="t">${esc(o?cliNome(o):l.desc)}</div><div class="d">${dataBR(l.data)}${l.fornecedor?' · '+esc(l.fornecedor):''} · ${l.matIx.length} ite${l.matIx.length===1?'m':'ns'}${contaNome(l.contaId)?' · '+esc(contaNome(l.contaId)):''}${l.nf&&l.nf.numero?' · NF '+esc(l.nf.numero):''}${l.anexos&&l.anexos.length?' · 📎 nota':' · <span style="color:var(--bad)">sem foto da nota</span>'}</div></div><div class="r"><span class="num" style="color:var(--bad)">− ${money(l.valor)}</span></div></div>`}).join('')}</div>`:'<p class="hint" style="margin:0">Nenhuma compra registrada ainda.</p>'}</section>`;
   ligarFin(app);
+  app.querySelector('#mt_pdf').onclick=()=>relPDFSheet(REL.mat(),ui.finMes||ymHoje());
   app.querySelectorAll('[data-mcomp]').forEach(b=>b.onclick=()=>compraMatSheet(S.orcamentos.find(o=>o.id===b.dataset.mcomp)));
   app.querySelectorAll('[data-mlista]').forEach(b=>b.onclick=()=>listaCompras(b.dataset.mlista));
   app.querySelectorAll('[data-mlanc]').forEach(x=>{const ab2=()=>formLanc((S.lancamentos||[]).find(l=>l.id===x.dataset.mlanc));x.onclick=ab2;x.onkeydown=e=>{if(e.key==='Enter')ab2()}});
@@ -3991,7 +4066,7 @@ function plExtrato(ym,foco){ym=ym||ui.finMes||ymHoje();const m=proLaboreMes(ym),
     <div class="sep-l sep-t"><span>Seu pró-labore do mês</span><b>${money(m.pl)}</b></div>${L('Já tirou',m.retirado)}<div class="sep-l"><span><b>${m.retirado>m.pl+0.009?'Tirou a mais':'Ainda pode tirar'}</b></span><b style="color:var(--${m.retirado>m.pl+0.009?'bad':'ok'})">${money(Math.abs(m.pl-m.retirado))}</b></div></div>`;
   openSheet(`Lucro e pró-labore`,`<div class="caix"><div class="row fin-mes" style="gap:6px;flex-wrap:nowrap;justify-content:center"><button class="iconbtn" id="plx_ant" aria-label="Mês anterior">${svg(UI.back)}</button><b>${esc(mesNomeFin(ym))}</b><button class="iconbtn" id="plx_prox" aria-label="Próximo mês" ${ym>=ymHoje()?'disabled':''} style="transform:scaleX(-1)">${svg(UI.back)}</button></div>
     ${foco==='ret'?rets+resumo+servs:foco==='pl'?servs+rets+resumo:resumo+servs+rets}</div>`,
-  `${m.pode>0?`<button class="btn primary left" id="plx_tirar">Retirar ${money(m.pode)}</button>`:''}<button class="btn" data-act="close">Fechar</button>`,L2=>{const $=id=>L2.querySelector('#'+id);
+  `${m.pode>0?`<button class="btn primary left" id="plx_tirar">Retirar ${money(m.pode)}</button>`:''}<button class="btn" id="plx_pdf">${svg(UI.dl)}PDF</button><button class="btn" data-act="close">Fechar</button>`,L2=>{const $=id=>L2.querySelector('#'+id);$('plx_pdf').onclick=()=>relPDFSheet(REL.pl(),ym);
     $('plx_ant').onclick=()=>plExtrato(ymMais(ym,-1),foco);$('plx_prox').onclick=()=>plExtrato(ymMais(ym,1),foco);
     if($('plx_tirar'))$('plx_tirar').onclick=()=>formLanc(null,{tipo:'saida',cat:'retirada',valor:m.pode,desc:`Pró-labore de ${mesNomeFin(ym).toLowerCase()}`});
     L2.querySelectorAll('[data-plr]').forEach(x=>{const ab=()=>formLanc((S.lancamentos||[]).find(l=>l.id===x.dataset.plr));x.onclick=ab;x.onkeydown=e=>{if(e.key==='Enter')ab()}})})}
@@ -4133,8 +4208,8 @@ function dizCardHTML(ct,s){const d=dizCfg();if(!d.ativo)return '';const m=dizimo
   return `<div class="fx-card fin-ext ${ct?'':(m.falta>0?'bad':'ok')}" data-dzv="1" tabindex="0" role="button" aria-label="Abrir o dízimo"><span>Dízimo <button type="button" class="ajuda-b" data-ajuda="dizimo" aria-label="Como funciona o dízimo">?</button> <span class="fin-ver">abrir ›</span></span><b>${money(ct?s:m.falta)}</b><span>${ct?(m.falta>0?`Falta entregar ${money(m.falta)}`:m.devido?'Tudo entregue no mês ✓':'Guardado para o dízimo'):(m.falta>0?'falta entregar no mês':m.devido?'Tudo entregue no mês ✓':'nada a entregar no mês')}</span></div>`}
 function dizimoVer(ym){ym=ym||ui.finMes||ymHoje();const d=dizCfg(),c=caixCfg(),ct=c&&c.diz&&finCfg().contas.find(x=>x.id===c.diz);
   openSheet(`Dízimo · ${fmtPct(d.pct)} ${d.base==='bruto'?'do que entrou':'do lucro'}`,`<div class="caix">${dizimoCorpo(ym)}</div>`,
-  `<button class="btn" id="dzv_cfg">Configurar</button>${ct?`<button class="btn" id="dzv_ext">Extrato da caixinha</button>`:''}<button class="btn primary" data-act="close">Fechar</button>`,L=>{const $=id=>L.querySelector('#'+id);
-    $('dzv_ant').onclick=()=>dizimoVer(ymMais(ym,-1));$('dzv_prox').onclick=()=>dizimoVer(ymMais(ym,1));$('dzv_cfg').onclick=dizimoSheet;if($('dzv_ext'))$('dzv_ext').onclick=()=>extratoConta(ct,ym);
+  `<button class="btn" id="dzv_pdf">${svg(UI.dl)}PDF</button><button class="btn" id="dzv_cfg">Configurar</button>${ct?`<button class="btn" id="dzv_ext">Extrato da caixinha</button>`:''}<button class="btn primary" data-act="close">Fechar</button>`,L=>{const $=id=>L.querySelector('#'+id);
+    $('dzv_ant').onclick=()=>dizimoVer(ymMais(ym,-1));$('dzv_prox').onclick=()=>dizimoVer(ymMais(ym,1));$('dzv_cfg').onclick=dizimoSheet;$('dzv_pdf').onclick=()=>relPDFSheet(REL.diz(),ym);if($('dzv_ext'))$('dzv_ext').onclick=()=>extratoConta(ct,ym);
     L.querySelectorAll('[data-ajuda]').forEach(b=>b.onclick=e=>{e.stopPropagation();ajudaCaixinha(b.dataset.ajuda)});
     L.querySelectorAll('[data-dzext]').forEach(x=>x.onclick=e=>{if(e.target.closest('button'))return;extratoConta(ct,ym)});
     if($('dz_tudo'))$('dz_tudo').onclick=()=>{const m=dizimoMes(ym);dizEntregar(m.falta,`Dízimo de ${mesNomeFin(ym).toLowerCase()}`,undefined,m.ps.some(x=>x.separado))};
@@ -4318,7 +4393,7 @@ function vFinGeral(app){
   ${caixinhasHTML(ms)}
   ${previsaoHTML()}
   <div class="spread" style="align-items:center"><div class="row fin-mes" style="gap:6px;flex-wrap:nowrap"><button class="iconbtn" id="fn_ant" aria-label="Mês anterior">${svg(UI.back)}</button><b>${esc(mesNomeFin(ym))}</b><button class="iconbtn" id="fn_prox" aria-label="Próximo mês" ${ym>=ymHoje()?'disabled':''} style="transform:scaleX(-1)">${svg(UI.back)}</button></div>
-    <button class="btn" id="fn_rel">${svg(UI.dl)}Relatório do mês</button></div>
+    <button class="btn" id="fn_rel">${svg(UI.dl)}Relatórios</button></div>
   <div class="fx-cards">
     <div class="fx-card ok"><span>Entradas</span><b>${money(r.ent)}</b><span>${r.catE.map(([k,v])=>esc(catNomeFin(k))+' '+money(v)).slice(0,2).join(' · ')||'—'}</span></div>
     <div class="fx-card bad"><span>Saídas</span><b>${money(r.sai)}</b><span>${r.doMes.filter(m=>m.tipo==='saida'&&m.cat!=='ajuste'&&m.cat!=='transf').length} lançamentos</span></div>
@@ -4348,7 +4423,7 @@ function vFinGeral(app){
   app.querySelectorAll('[data-cf]').forEach(b=>b.onclick=e=>{e.stopPropagation();conferirSaldo(cfg.contas.find(c=>c.id===b.dataset.cf))});
   app.querySelectorAll('[data-ce]').forEach(b=>b.onclick=e=>{e.stopPropagation();contaSheet(cfg.contas.find(c=>c.id===b.dataset.ce))});
   $('fn_ant').onclick=()=>{ui.finMes=ymMais(ym,-1);render()};$('fn_prox').onclick=()=>{ui.finMes=ymMais(ym,1);render()};
-  $('fn_rel').onclick=()=>relatorioMes(ym);
+  $('fn_rel').onclick=relatoriosSheet;
   app.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{ui.finFil=b.dataset.ff;render()});
   $('fn_pp').onchange=e=>{try{localStorage.setItem('dt:finPP',e.target.value)}catch(x){}ui.finPag=0;render()};
   const vaiPag=d=>{ui.finPag=pg+d;render();const l=app.querySelector('.fin-pp');if(l)l.scrollIntoView({block:'start',behavior:'smooth'})};
@@ -4365,9 +4440,9 @@ function extratoConta(c,ym){if(!c)return;ym=ym||ymHoje();const ms=movimentos().f
     ${linhas.length?`<div class="list ex-list">${linhas.map(({m,sal})=>`<div class="li fin-m" data-exm="${esc(m.id)}" tabindex="0" role="button"><span class="fin-s ${m.tipo}">${m.tipo==='entrada'?'+':'−'}</span><div><div class="t">${esc(m.desc||catNomeFin(m.cat))}</div><div class="d">${dataBR(m.data)} · ${esc(catNomeFin(m.cat))}</div></div><div class="r"><span class="num" style="color:var(--${m.tipo==='entrada'?'ok':'bad'})">${m.tipo==='entrada'?'+':'−'} ${money(m.valor)}</span><span class="hint">saldo ${money(sal)}</span></div></div>`).join('')}</div>`
       :`<div class="empty" style="padding:18px">Nenhum movimento nesta conta em ${esc(mesNomeFin(ym).toLowerCase())}.</div>`}
     ${ym===c.dataIni.slice(0,7)?`<p class="hint" style="margin:0">Saldo inicial da conta: ${money(c.saldoIni)} em ${dataBR(c.dataIni)}.</p>`:''}`,
-  `<button class="btn left" id="ex_cf">Conferir com o banco</button><button class="btn" id="ex_tr">⇄ Transferir</button><button class="btn primary" id="ex_nv">${svg(UI.plus)}Lançamento</button>`,L=>{const $=id=>L.querySelector('#'+id);
+  `<button class="btn left" id="ex_pdf">${svg(UI.dl)}PDF</button><button class="btn" id="ex_cf">Conferir</button><button class="btn" id="ex_tr">⇄ Transferir</button><button class="btn primary" id="ex_nv">${svg(UI.plus)}Lançamento</button>`,L=>{const $=id=>L.querySelector('#'+id);
     $('ex_ant').onclick=()=>extratoConta(c,ymMais(ym,-1));$('ex_prox').onclick=()=>extratoConta(c,ymMais(ym,1));
-    $('ex_cf').onclick=()=>conferirSaldo(c);$('ex_tr').onclick=()=>transfSheet(null,c.id);$('ex_nv').onclick=()=>formLanc(null,{contaId:c.id});
+    $('ex_cf').onclick=()=>conferirSaldo(c);$('ex_pdf').onclick=()=>relPDFSheet(REL.conta(c),ym);$('ex_tr').onclick=()=>transfSheet(null,c.id);$('ex_nv').onclick=()=>formLanc(null,{contaId:c.id});
     L.querySelectorAll('[data-exm]').forEach(r=>r.onclick=()=>{const m=doMes.find(x=>x.id===r.dataset.exm);if(m)abrirMov(m)});
   })}
 // Transferência entre contas (ex.: Nubank → Santander, banco → dinheiro): não é receita nem despesa, só muda o saldo das duas.
