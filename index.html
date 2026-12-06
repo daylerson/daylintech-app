@@ -2481,7 +2481,6 @@ function registrarPagamento(o){if((S.orcamentos.find(x=>x.id===o.id)||o).receber
       <div class="field"><label for="pg_doc">CPF ou CNPJ para o recibo</label><input id="pg_doc" value="${esc(p.doc||a.doc||c.documento||'')}" inputmode="numeric"></div>
       ${campoConta('pg_ct',p.contaId,'Entrou na conta')}
       <div class="field full"><label for="pg_tipo">Tipo</label><select id="pg_tipo"><option value="total" ${p.tipo!=='parcial'?'selected':''}>Pagamento total (quitação)</option><option value="parcial" ${p.tipo==='parcial'?'selected':''}>Pagamento parcial ou sinal</option></select></div>
-      <div class="field full"><label for="pg_eq">Funcionário / ajudante neste serviço (R$)</label><input id="pg_eq" inputmode="decimal" placeholder="0,00 (fiz sozinho)" value="${equipeO(o)?equipeO(o).toFixed(2).replace('.',','):''}"><span class="hint">${eqPagoO(o)?`Já pago pela aba Equipe: ${money(eqPagoO(o))}. `:''}Quanto custou (ou vai custar) quem ajudou neste serviço. Sai antes do dízimo e do seu lucro.</span></div>
       <div class="field full" id="pg_sepbox"></div>
       <div class="field full"><label>Comprovante do cliente <span class="hint">(opcional: foto ou PDF que ele mandou)</span></label><div id="pg_fotos"></div></div>
     </div>`,
@@ -2489,7 +2488,7 @@ function registrarPagamento(o){if((S.orcamentos.find(x=>x.id===o.id)||o).receber
     L=>{const $=id=>L.querySelector('#'+id),wf=campoFotos($('pg_fotos'),p.anexos,{max:4,rotulo:'Comprovante'});
       if($('pg_parcelar'))$('pg_parcelar').onclick=()=>parcelarSheet(o);
       if($('pg_abrir'))$('pg_abrir').onclick=()=>{closeSheet();go(o.tipo==='os'&&o.agenda?'os':'proposta',{id:o.id})};
-      const oq=()=>({...o,custoEquipe:num($('pg_eq').value)}),sepBox=()=>{const el=$('pg_sepbox');if(!caixCfg()){const v=num($('pg_valor').value);el.innerHTML=(v>0?`<div class="sep-box"><b>Resultado deste pagamento</b>${resultadoHTML(resultadoPgto(oq(),v,liqForm()))}</div>`:'')+'<p class="hint" style="margin:6px 0 0">Dica: crie as <b>caixinhas</b> no Financeiro para guardar o imposto, as despesas e o dízimo.</p>';return}
+      const oq=()=>o,sepBox=()=>{const el=$('pg_sepbox');if(!caixCfg()){const v=num($('pg_valor').value);el.innerHTML=(v>0?`<div class="sep-box"><b>Resultado deste pagamento</b>${resultadoHTML(resultadoPgto(oq(),v,liqForm()))}</div>`:'')+'<p class="hint" style="margin:6px 0 0">Dica: crie as <b>caixinhas</b> no Financeiro para guardar o imposto, as despesas e o dízimo.</p>';return}
         const its=sepCalc(oq(),num($('pg_valor').value),liqForm()),marc=$('pg_sep')?$('pg_sep').checked:!(p.sep&&p.sep.pulou)&&!(o.pgto&&!p.sep);
         el.innerHTML=its.length?`<div class="sep-box"><label class="chk" style="display:flex"><input type="checkbox" id="pg_sep" ${marc?'checked':''}> <span><b>Já separei para as caixinhas</b> <span class="hint">(desmarcado, fica em "Falta separar")</span></span></label>${sepLinhasHTML(its,resultadoPgto(oq(),num($('pg_valor').value),liqForm()))}</div>`:(num($('pg_valor').value)>0?`<div class="sep-box"><b>Resultado deste pagamento</b>${resultadoHTML(resultadoPgto(oq(),num($('pg_valor').value),liqForm()))}</div>`:'');};
       // Cartão: valor líquido que cai na conta → taxa (despesa da maquininha) e base das caixinhas.
@@ -2497,14 +2496,14 @@ function registrarPagamento(o){if((S.orcamentos.find(x=>x.id===o.id)||o).receber
       const liqUi=()=>{$('pg_liqw').hidden=!ehCart();if(!ehCart())return;const v=num($('pg_valor').value),l=num($('pg_liq').value);
         $('pg_liqh').innerHTML=!l?'Coloque quanto vai cair na conta. O app calcula a taxa e separa as caixinhas sobre esse valor.':l>=v?'<span style="color:var(--bad)">O valor que cai na conta precisa ser menor que o valor pago.</span>':`Taxa: <b>${money(v-l)}</b> (${fmtPct(Math.round((v-l)/v*1000)/10)}) · entra como despesa "Tarifas do banco e maquininha". As caixinhas usam <b>${money(l)}</b>.`};
       const tudo=()=>{liqUi();sepBox()};$('pg_forma').addEventListener('change',tudo);$('pg_liq').addEventListener('input',tudo);
-      sepBox();liqUi();$('pg_valor').addEventListener('input',tudo);$('pg_eq').addEventListener('input',sepBox);
+      sepBox();liqUi();$('pg_valor').addEventListener('input',tudo);
       $('pg_save').onclick=async()=>{const v=num($('pg_valor').value),nome=$('pg_nome').value.trim();if(!(v>0)){toast('Informe o valor recebido.');return}if(!nome){toast('Informe o nome para o recibo.');return}
         const pg={valor:v,data:$('pg_data').value||hoje,forma:$('pg_forma').value,parcelas:Math.max(1,Math.round(num($('pg_parc').value))||1),nome,doc:$('pg_doc').value.trim(),tipo:$('pg_tipo').value,contaId:lerConta($('pg_ct'))};
         {const l=num($('pg_liq').value);if(pg.forma==='cartao'&&l>0&&l<v){pg.liquido=l;pg.taxa=r2(v-l)}}
         const sv=$('pg_save');sv.disabled=true;try{const ax=await wf.salvar(o.id,'pgto');if(ax.length)pg.anexos=ax}
         catch(err){sv.disabled=false;toast('Não foi possível enviar o comprovante. Confira a internet.');return}
         try{if($('pg_sep')){if($('pg_sep').checked)pg.sep={data:(p.sep&&p.sep.data)||hojeISO(),de:pg.contaId||contaPadrao(),itens:sepCalc(oq(),v,liqDe(pg)).map(({k,v,para})=>({k,v,para}))}}else if(p.sep&&p.sep.pulou)pg.sep=p.sep}catch(err){}sv.disabled=false;
-        const cur=S.orcamentos.find(x=>x.id===o.id)||o,novo={...cur,custoEquipe:num($('pg_eq').value)||undefined,pgto:pg,status:vendido(cur)?cur.status:'aprovado',atualizadoEm:new Date().toISOString()};
+        const cur=S.orcamentos.find(x=>x.id===o.id)||o,novo={...cur,pgto:pg,status:vendido(cur)?cur.status:'aprovado',atualizadoEm:new Date().toISOString()};
         try{await store.save('orcamentos',novo);closeSheet();render();verRecibo(novo.id)}catch(err){toast('Não foi possível salvar. Tente de novo.')}};
       if(o.pgto)$('pg_del').onclick=async()=>{const cur=S.orcamentos.find(x=>x.id===o.id)||o;const n={...cur};delete n.pgto;try{await store.save('orcamentos',n);closeSheet();render();toast('Pagamento removido')}catch(err){toast('Não foi possível salvar.')}};
     });
@@ -3792,20 +3791,19 @@ function caixProblema(c){c=c||finCfg().caixinhas||{};const ks=CAIX.map(x=>x[0]).
 const liqDe=p=>p&&num(p.liquido)>0?num(p.liquido):num(p&&p.valor);
 // v = valor que o cliente pagou (proporção dos materiais); liq = o que caiu na conta (base de impostos, despesas e dízimo).
 /* Regras de separação (dez/2026), na ordem do dono: do que entrou (líquido, sem a taxa do cartão) sai o IMPOSTO (% do
-   recebido), depois o custo dos MATERIAIS, depois as DESPESAS (% do que sobrou), depois o FUNCIONÁRIO/ajudante daquele serviço
-   (`equipeO`), depois o DÍZIMO (% do lucro) e o que sobra é dividido entre o pró-labore do dono (`pl`%) e a empresa.
+   recebido), depois o CUSTO dos materiais (preço de custo do catálogo), depois as DESPESAS (% do que sobrou), depois o
+   DÍZIMO (% do que sobrou) e o lucro é dividido entre o pró-labore do dono (`pl`%, padrão 35) e a empresa.
    Os materiais ficam na conta principal (não há mais caixinha de equipamentos). finCfg().regras. */
-const regras=()=>{const r=finCfg().regras||{};return {imp:3,desp:10,pl:50,...r}};
-// Custo dos materiais do orçamento (custo gravado no item; sem ele, o custo atual do produto no catálogo).
-const custoMatO=o=>(o.itens||[]).filter(i=>!isMO(i)).reduce((s,i)=>{const pr=i.produtoId&&S.produtos.find(x=>x.id===i.produtoId);return s+(num(i.custo)||num(pr&&pr.custo))*num(i.qtd)},0);
-// Funcionário/ajudante do serviço: pagamentos da Equipe ligados a ele ou o valor informado em Registrar pagamento (o maior).
-const eqPagoO=o=>r2((S.pagequipe||[]).filter(g=>g.orcId===o.id).reduce((t,g)=>t+num(g.valor),0));
-const equipeO=o=>Math.max(eqPagoO(o),num(o.custoEquipe));
+const regras=()=>{const r=finCfg().regras||{};return {imp:3,desp:10,pl:35,...r}};
+// Materiais do orçamento a preço de CUSTO: o custo atual do produto no catálogo; item manual (fora do catálogo) usa o custo do item.
+const matCustoO=o=>(o.itens||[]).filter(i=>!isMO(i)).map(i=>{const pr=i.produtoId&&S.produtos.find(x=>x.id===i.produtoId),c=pr&&num(pr.custo)>0?num(pr.custo):num(i.custo);
+  return {nome:i.nome||(pr&&pr.nome)||'Material',qtd:num(i.qtd),custo:c,cat:!!(pr&&num(pr.custo)>0),venda:num(i.preco)}});
+const custoMatO=o=>matCustoO(o).reduce((s,x)=>s+x.custo*x.qtd,0);
 // Resultado de um pagamento (ou parcela): valor pago v, líquido liq (cartão com taxa).
 function resultadoPgto(o,v,liq){liq=liq==null?num(v):num(liq);const t=calc(o),R=regras(),d=dizCfg(),prop=t.total>0?Math.min(1,num(v)/t.total):0,
-    imp=r2(Math.max(0,liq)*num(R.imp)/100),mat=r2(custoMatO(o)*prop),margem=r2(liq-imp-mat),desp=r2(Math.max(0,margem)*num(R.desp)/100),eq=r2(equipeO(o)*prop),
-    lucro=r2(margem-desp-eq),diz=d.ativo?r2(Math.max(0,d.base==='bruto'?liq:lucro)*num(d.pct)/100):0,sobra=r2(lucro-diz),pl=r2(Math.max(0,sobra)*num(R.pl)/100);
-  return {valor:num(v),liq,taxa:r2(num(v)-liq),imp,mat,margem,desp,eq,lucro,diz,sobra,pl,empresa:r2(sobra-pl)}}
+    imp=r2(Math.max(0,liq)*num(R.imp)/100),mat=r2(custoMatO(o)*prop),margem=r2(liq-imp-mat),desp=r2(Math.max(0,margem)*num(R.desp)/100),
+    lucro=r2(margem-desp),diz=d.ativo?r2(Math.max(0,d.base==='bruto'?liq:lucro)*num(d.pct)/100):0,sobra=r2(lucro-diz),pl=r2(Math.max(0,sobra)*num(R.pl)/100);
+  return {valor:num(v),liq,taxa:r2(num(v)-liq),imp,mat,prop,itens:matCustoO(o),margem,desp,eq:0,lucro,diz,sobra,pl,empresa:r2(sobra-pl)}}
 function sepCalc(o,v,liq){const c=caixCfg();if(!c)return [];const r=resultadoPgto(o,v,liq),R=regras(),d=dizCfg(),
     val={imp:r.imp,desp:r.desp,diz:r.diz},pct={imp:fmtPct(R.imp)+' do recebido',desp:fmtPct(R.desp)+' do que sobrou',diz:fmtPct(d.pct)+(d.base==='bruto'?' do que entrou':' do lucro')};
   return CAIX.filter(([k])=>k!=='mat'&&c[k]&&val[k]>0).map(([k,nome])=>({k,nome,v:val[k],para:c[k],pct:pct[k]}))}
@@ -3817,9 +3815,9 @@ function resultadoHTML(r,its){const R=regras(),d=dizCfg(),cx=k=>{const x=(its||[
     l=(t,v,cl='',sg='− ')=>`<div class="sep-l ${cl}"><span>${t}</span><b>${sg}${money(v)}</b></div>`;
   return `${l('Recebido',r.valor,'','')}${r.taxa>0.009?l('Taxa do cartão',r.taxa):''}
     ${l(`Impostos <span class="hint">(${fmtPct(R.imp)} do recebido)</span>${cx('imp')}`,r.imp)}
-    ${l('Materiais <span class="hint">(custo: ficam na conta para comprar)</span>',r.mat)}
+    ${l('Materiais <span class="hint">(preço de custo: ficam na conta para comprar)</span>',r.mat)}
+    ${r.itens&&r.itens.length?`<details class="pl-det"><summary>Ver o custo de cada material</summary>${r.itens.map(x=>`<div class="sep-l"><span class="hint">${esc(x.nome)} · ${String(x.qtd).replace('.',',')} × ${money(x.custo)}${x.cat?'':' (custo do orçamento)'}${x.custo>0?'':' <b style="color:var(--bad)">sem custo no catálogo</b>'}</span><span class="hint">${money(x.custo*x.qtd)}</span></div>`).join('')}${r.prop<0.999?`<div class="hint">Este pagamento é ${Math.round(r.prop*100)}% do total, então entra ${Math.round(r.prop*100)}% do custo.</div>`:''}</details>`:''}
     ${l(`Despesas <span class="hint">(${fmtPct(R.desp)} do que sobrou)</span>${cx('desp')}`,r.desp)}
-    ${r.eq?l('Funcionário / ajudante',r.eq):''}
     ${r.diz?l(`Dízimo <span class="hint">(${fmtPct(d.pct)} ${d.base==='bruto'?'do recebido':'do que sobrou'})</span>${cx('diz')}`,r.diz):''}
     ${r.sobra<0?`<div class="sep-l sep-t" style="color:var(--bad)"><span><b>Prejuízo neste pagamento</b></span><b>− ${money(-r.sobra)}</b></div>`
       :`<div class="sep-l sep-t"><span><b>Lucro do serviço</b></span><b style="color:var(--ok)">${money(r.sobra)}</b></div><div class="sep-l"><span>· Seu pró-labore <span class="hint">(${fmtPct(R.pl)})</span></span><b>${money(r.pl)}</b></div><div class="sep-l"><span>· Lucro da empresa <span class="hint">(${fmtPct(100-num(R.pl))})</span></span><b>${money(r.empresa)}</b></div>`}`}
@@ -3859,14 +3857,14 @@ function caixinhasHTML(ms){const c=caixCfg(),cfg=finCfg();
     <p class="hint" style="margin:0">Regra: <b>${fmtPct(regras().imp)}</b> de impostos sobre o recebido e <b>${fmtPct(regras().desp)}</b> de despesas sobre o que sobra depois dos materiais. <button class="linkbtn" id="cx_regras">Mudar porcentagens</button></p></section>`}
 // Botão "?" das caixinhas e do dízimo: explica o fundamento de cada uma.
 function ajudaCaixinha(k){const R=regras(),d=dizCfg(),ul=a=>`<ul class="ajuda-l">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
-  // Exemplo fixo: serviço de R$ 3.000 com R$ 2.400 de material e R$ 200 de ajudante.
-  const ex=3000,exm=2400,exq=200,ei=ex*R.imp/100,mg=ex-ei-exm,ed=mg*R.desp/100,el=mg-ed-exq,ez=d.ativo?(d.base==='bruto'?ex:el)*num(d.pct)/100:0,es=el-ez,ep=es*R.pl/100,mg0=mg-ed;
-  const conta=`<table class="ajuda-t"><tr><td>Cliente pagou</td><td>${money(ex)}</td></tr><tr><td>1. − Impostos (${fmtPct(R.imp)} do recebido)</td><td>${money(ei)}</td></tr><tr><td>2. − Materiais (custo, ficam na conta para comprar)</td><td>${money(exm)}</td></tr>
-    <tr><td>3. − Despesas (${fmtPct(R.desp)} do que sobrou)</td><td>${money(ed)}</td></tr><tr><td>4. − Funcionário / ajudante</td><td>${money(exq)}</td></tr>${d.ativo?`<tr><td>5. − Dízimo (${fmtPct(d.pct)} ${d.base==='bruto'?'do recebido':'do que sobrou'})</td><td>${money(ez)}</td></tr>`:''}
+  // Exemplo fixo: serviço de R$ 3.000 com R$ 2.000 de material a preço de custo.
+  const ex=3000,exm=2000,ei=ex*R.imp/100,mg=ex-ei-exm,ed=mg*R.desp/100,el=mg-ed,ez=d.ativo?(d.base==='bruto'?ex:el)*num(d.pct)/100:0,es=r2(el-ez),ep=r2(es*R.pl/100);
+  const conta=`<table class="ajuda-t"><tr><td>Cliente pagou</td><td>${money(ex)}</td></tr><tr><td>1. − Impostos (${fmtPct(R.imp)} do recebido)</td><td>${money(ei)}</td></tr><tr><td>2. − Materiais (preço de custo do catálogo; ficam na conta para comprar)</td><td>${money(exm)}</td></tr>
+    <tr><td>3. − Despesas (${fmtPct(R.desp)} do que sobrou)</td><td>${money(ed)}</td></tr>${d.ativo?`<tr><td>4. − Dízimo (${fmtPct(d.pct)} ${d.base==='bruto'?'do recebido':'do que sobrou'})</td><td>${money(ez)}</td></tr>`:''}
     <tr><td><b>= Lucro do serviço</b></td><td><b>${money(es)}</b></td></tr><tr><td>Seu pró-labore (${fmtPct(R.pl)})</td><td>${money(ep)}</td></tr><tr><td>Lucro da empresa (${fmtPct(100-num(R.pl))})</td><td>${money(es-ep)}</td></tr></table>`;
   const T={
     caix:['Como funcionam as caixinhas',`<p>Tudo o que o cliente paga cai na mesma conta, e aí parece que sobrou dinheiro. As caixinhas guardam, a cada pagamento, a parte que <b>já tem dono</b>: o imposto, as despesas e o dízimo.</p>
-      <p>A conta de cada pagamento segue esta ordem (exemplo com R$ ${exm.toLocaleString('pt-BR')} de material e R$ ${exq} de ajudante):</p>${conta}
+      <p>A conta de cada pagamento segue esta ordem (exemplo com ${money(exm)} de material a preço de custo):</p>${conta}
       <p><b>Os materiais e o lucro ficam na conta principal.</b> Você compra o material de lá e, do lucro, tira o seu pró-labore (quadro "Lucro e pró-labore").</p>
       <p><b>Passo a passo:</b> ao registrar um pagamento o app mostra quanto vai para cada caixinha. Guarde esses valores na caixinha do banco e deixe marcado "Já separei". Se não der na hora, o pagamento fica em "Falta separar".</p>
       <p><b>Para gastar:</b> ao pagar algo, escolha a caixinha certa em "Saiu da conta". <b>Cartão:</b> informe o valor que cai na conta; a taxa da maquininha sai antes da conta.</p>`],
@@ -3879,24 +3877,24 @@ function ajudaCaixinha(k){const R=regras(),d=dizCfg(),ul=a=>`<ul class="ajuda-l"
       <p><b>Para usar:</b> ao lançar o gasto, escolha <b>"Saiu da conta: Caixinha Despesas"</b>.</p>`],
     mat:['Caixinha Equipamentos',`<p>Ela <b>não é mais usada</b>: o material agora fica na conta principal e você compra de lá. O lucro do serviço já desconta o custo do material.</p><p>Se ainda tem saldo nela, toque em <b>"Devolver para a conta"</b> para transferir para a conta principal.</p>`],
     diz:['Caixinha Dízimo',`<p>Guarda o dízimo de cada serviço <b>até o dia de entregar</b>.</p>
-      ${ul([`A cada pagamento, ${fmtPct(d.pct)} ${d.base==='bruto'?'do que o cliente pagou':'do que sobra depois de impostos, materiais, despesas e funcionário'} entram na separação, junto com as outras caixinhas.`,'Quando você toca em "Entreguei", o valor sai daqui.'])}`],
+      ${ul([`A cada pagamento, ${fmtPct(d.pct)} ${d.base==='bruto'?'do que o cliente pagou':'do que sobra depois de impostos, materiais e despesas'} entram na separação, junto com as outras caixinhas.`,'Quando você toca em "Entreguei", o valor sai daqui.'])}`],
     dizimo:['Dízimo',`<p>Seu propósito: <b>${fmtPct(d.pct)} de todos os serviços prestados pela DaylinTech</b>, ${d.base==='bruto'?'sobre tudo o que o cliente pagou':'sobre o lucro de cada serviço'}.</p>
-      ${ul([`<b>Devido do mês:</b> soma do dízimo de cada pagamento recebido no mês. Num serviço de ${money(ex)} com ${money(exm)} de material e ${money(exq)} de ajudante, dá <b>${money(d.ativo?ez:(d.base==='bruto'?ex:el)*num(d.pct)/100)}</b>.`,
+      ${ul([`<b>Devido do mês:</b> soma do dízimo de cada pagamento recebido no mês. Num serviço de ${money(ex)} com ${money(exm)} de material (custo), dá <b>${money(d.ativo?ez:(d.base==='bruto'?ex:el)*num(d.pct)/100)}</b>.`,
         '<b>Entregue:</b> tudo o que você lançou na categoria Dízimo naquele mês.','<b>Por serviço:</b> toque em "Entreguei" ao lado do serviço.',
         '<b>Tudo de uma vez:</b> o botão "Entreguei R$ X" lança o que falta do mês.','<b>À mão:</b> em qualquer lançamento, use "Referente a um serviço" ou escreva a descrição.'])}
       <p>Em "Configurar" você muda a porcentagem, a base do cálculo e a caixinha.</p>`],
-    pl:['Lucro e pró-labore',`<p><b>Pró-labore</b> é o seu salário de dono. Ele sai do <b>lucro</b> dos serviços, nunca do dinheiro do material, do imposto, das despesas ou do ajudante.</p>${conta}
+    pl:['Lucro e pró-labore',`<p><b>Pró-labore</b> é o seu salário de dono. Ele sai do <b>lucro</b> dos serviços, nunca do dinheiro do material, do imposto ou das despesas.</p>${conta}
       ${ul([`<b>Lucro dos serviços:</b> soma do lucro de todos os pagamentos recebidos no mês.`,`<b>Seu pró-labore:</b> ${fmtPct(R.pl)} desse lucro. O resto fica para a empresa crescer (reserva, estoque, ferramenta).`,
         '<b>Pode tirar:</b> seu pró-labore menos o que você já tirou no mês.','<b>Para tirar:</b> toque em "Retirar pró-labore", transfira para a sua conta pessoal e salve. Fica lançado como "Retirada do dono".',
-        '<b>Funcionário:</b> informe em "Registrar pagamento" quanto custou o ajudante, ou lance o pagamento na aba Equipe escolhendo o serviço. O app usa o maior dos dois.','Serviço pago em parcelas entra no mês em que cada parcela foi recebida.','Se ainda falta comprar material de um serviço, deixe o dinheiro dele na conta: o app avisa quando o saldo está menor que o pró-labore.'])}
-      <p>Em "Porcentagens" você muda impostos, despesas e a divisão do lucro (padrão: metade para você, metade para a empresa).</p>`]};
+        '<b>Material:</b> o app usa o <b>preço de custo</b> de cada material no Catálogo (o que você paga na loja), não o preço de venda. A diferença entre venda e custo é o que vira imposto, despesas e lucro.','<b>Ajudante:</b> sai da parte da empresa (os 65%).','Serviço pago em parcelas entra no mês em que cada parcela foi recebida.','Se ainda falta comprar material de um serviço, deixe o dinheiro dele na conta: o app avisa quando o saldo está menor que o pró-labore.'])}
+      <p>Em "Porcentagens" você muda impostos, despesas e a divisão do lucro (padrão: 35% para você, 65% para a empresa).</p>`]};
   const [t,h]=T[k]||T.caix;openSheet(t,`<div class="ajuda">${h}</div>`,`<button class="btn primary" data-act="close">Entendi</button>`)}
 function regrasSheet(){const R=regras(),f=v=>String(num(v)).replace('.',',');
   openSheet('Porcentagens',`<p class="muted" style="margin-top:0">Valem para os pagamentos registrados a partir de agora. Separações já feitas não mudam.</p>
     <div class="form"><div class="field"><label for="rg_imp">Impostos (% do recebido)</label><input id="rg_imp" inputmode="decimal" value="${f(R.imp)}"></div>
       <div class="field"><label for="rg_desp">Despesas (% do que sobra depois dos materiais)</label><input id="rg_desp" inputmode="decimal" value="${f(R.desp)}"></div>
-      <div class="field full"><label for="rg_pl">Seu pró-labore (% do lucro)</label><input id="rg_pl" inputmode="decimal" value="${f(R.pl)}"><span class="hint">50% = metade para você e metade para a empresa (reserva, estoque, ferramenta nova).</span></div></div>
-    <p class="hint" style="margin:0">Ordem: recebido − impostos − materiais − despesas − funcionário − dízimo = <b>lucro</b>, dividido entre você e a empresa. O dízimo se configura no quadro Dízimo.</p>`,
+      <div class="field full"><label for="rg_pl">Seu pró-labore (% do lucro)</label><input id="rg_pl" inputmode="decimal" value="${f(R.pl)}"><span class="hint">Padrão 35%: 35% para você e 65% para a empresa (reserva, estoque, ferramenta nova, pagar ajudante).</span></div></div>
+    <p class="hint" style="margin:0">Ordem: recebido − impostos − materiais (preço de custo) − despesas − dízimo = <b>lucro</b>, dividido entre você e a empresa. O dízimo se configura no quadro Dízimo.</p>`,
   `<button class="btn" data-act="close">Cancelar</button><button class="btn primary" id="rg_ok">Salvar</button>`,L=>{const $=id=>L.querySelector('#'+id);
     $('rg_ok').onclick=async()=>{const r={imp:num($('rg_imp').value),desp:num($('rg_desp').value),pl:num($('rg_pl').value)};
       if([r.imp,r.desp,r.pl].some(x=>x<0||x>100)||r.imp+r.desp>=100){toast('Confira as porcentagens.');return}
@@ -3913,7 +3911,7 @@ function proLaboreHTML(){const ym=ui.finMes||ymHoje(),m=proLaboreMes(ym),R=regra
       <div class="fx-card"><span>Seu pró-labore (${fmtPct(R.pl)})</span><b>${money(m.pl)}</b><span>empresa fica com ${money(m.empresa)}</span></div>
       <div class="fx-card ${m.pode>0?'ok':''}"><span>Pode tirar</span><b>${money(m.pode)}</b><span>${m.retirado?`já tirou ${money(m.retirado)}`:'ainda não tirou'}</span></div></div>
     <details class="pl-det"><summary>Ver serviço por serviço</summary><div class="sep-pend">${m.ps.map(x=>`<div class="sep-i"><div><b>${esc(cliNome(x.o))}</b> <span class="hint">· Nº ${nOrc(x.o.numero)}${x.parc?` · parcela ${x.parc.n}`:''} · ${dataBR(x.data)}</span>
-      <div class="hint">Recebido ${money(x.r.valor)}${x.r.taxa>0.009?` · taxa ${money(x.r.taxa)}`:''} · materiais ${money(x.r.mat)} · impostos ${money(x.r.imp)} · despesas ${money(x.r.desp)}${x.r.eq?` · funcionário ${money(x.r.eq)}`:''}${x.r.diz?` · dízimo ${money(x.r.diz)}`:''}</div></div><b class="num" style="color:var(--${x.r.sobra<0?'bad':'ok'})">${x.r.sobra<0?'− ':''}${money(Math.abs(x.r.sobra))}</b></div>`).join('')}</div></details>
+      <div class="hint">Recebido ${money(x.r.valor)}${x.r.taxa>0.009?` · taxa ${money(x.r.taxa)}`:''} · materiais ${money(x.r.mat)} · impostos ${money(x.r.imp)} · despesas ${money(x.r.desp)}${x.r.diz?` · dízimo ${money(x.r.diz)}`:''}</div></div><b class="num" style="color:var(--${x.r.sobra<0?'bad':'ok'})">${x.r.sobra<0?'− ':''}${money(Math.abs(x.r.sobra))}</b></div>`).join('')}</div></details>
     ${m.pode>0?`<button class="btn primary" id="pl_tirar" style="align-self:flex-start">Retirar pró-labore ${money(m.pode)}</button>${saldo!=null&&saldo<m.pode?`<p class="hint" style="margin:0;color:var(--bad)">O saldo de "${esc(ct.nome)}" (${money(saldo)}) está menor: pode ter material ainda para comprar ou conta para pagar. Tire só o que couber.</p>`:''}`:''}`
     :'<p class="hint" style="margin:0">Nenhum pagamento recebido neste mês. Ao registrar um pagamento, o app calcula o lucro do serviço e quanto é seu.</p>'}</section>`}
 function caixinhasSheet(){const cfg=finCfg(),c0=finCfg().caixinhas||{},c={};
