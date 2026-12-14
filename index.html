@@ -941,6 +941,7 @@ function renderNav(){
   document.getElementById('bottomnav').innerHTML=NAV_MAIN.map(k=>bt(k,1)).join('')+mb(1);
 }
 function go(name,extra={}){
+  if(name==='agenda'&&view.name!=='os')ui.agHist=false;
   if(view.name==='editor'&&name!=='editor'&&draft&&draft._dirty&&!extra.force){
     if(draft.status==='rascunho'){autoSalvar(true).then(ok=>{toast(ok?'Rascunho salvo em Orçamentos → Rascunho':'Rascunho guardado neste aparelho');draft=null;go(name,{...extra,force:true})});return}
     confirmSheet('Sair sem salvar?','As alterações deste orçamento serão perdidas.','Sair sem salvar',()=>{draft=null;limparRascLocal();go(name,{...extra,force:true})});return;
@@ -3049,7 +3050,7 @@ function vGarantias(app){
   const b=app.querySelector('#buscaGar');b.addEventListener('input',()=>{ui.buscaGar=b.value;render()});
   app.querySelectorAll('[data-gar-os]').forEach(x=>x.onclick=()=>{const o=S.orcamentos.find(y=>y.id===x.dataset.garOs);novaOS({clienteId:o.clienteId,tipo:'garantia',origemId:o.id})});
 }
-function vAgenda(app){
+function vAgenda(app){if(ui.agHist)return vAgHist(app);
   const hoje=hojeISO(),os=S.orcamentos,ordem=(a,b)=>(a.agenda.data+(a.agenda.hora||'')).localeCompare(b.agenda.data+(b.agenda.hora||''));
   const ag=os.filter(o=>o.agenda&&o.agenda.data&&!o.agenda.continua&&!['concluido','recusado'].includes(o.status)).sort(ordem);
   const late=ag.filter(o=>o.agenda.data<hoje),hj=ag.filter(o=>o.agenda.data===hoje),prox=ag.filter(o=>o.agenda.data>hoje);
@@ -3071,13 +3072,40 @@ function vAgenda(app){
   ${sec('Hoje',hj.map(o=>card(o,'hoje')).join(''))}
   ${sec('Próximas',prox.map(o=>card(o)).join(''))}
   ${sec('Aguardando agendamento',espera.map(esperaCard).join(''))}
-  ${sec('Concluídas',feitos.map(o=>card(o,'wait')).join(''))}`;
+  ${sec('Concluídas',feitos.map(o=>card(o,'wait')).join(''))}
+  ${histOS().length?`<button class="btn" id="ag_hist" style="align-self:flex-start">🗂️ Ver todas as OS antigas (${histOS().length})</button>`:''}`;
+  if(app.querySelector('#ag_hist'))app.querySelector('#ag_hist').onclick=()=>{ui.agHist=true;render();scrollTo(0,0)};
   const pega=id=>S.orcamentos.find(x=>x.id===id);app.querySelector('#ag_nova').onclick=()=>novaOS();app.querySelector('#ag_gc').onclick=()=>gcalCfg().url?openSheet('Google Agenda',`<p style="margin-top:0">Ligado. As OS, contas a pagar, guias e vencimentos vão para o seu Google Agenda sozinhos, sempre que algo muda no app.</p>`,`<button class="btn left" id="gs_cfg">Configurar</button><button class="btn" data-act="close">Fechar</button><button class="btn primary" id="gs_now">Atualizar agora</button>`,L=>{L.querySelector('#gs_cfg').onclick=()=>{closeSheet();gcalSheet()};L.querySelector('#gs_now').onclick=async()=>{closeSheet();await sincronizarAgenda(true)}}):gcalSheet();
   app.querySelectorAll('[data-ag-os]').forEach(b=>b.onclick=()=>go('os',{id:b.dataset.agOs}));
   app.querySelectorAll('[data-ag-wa]').forEach(b=>b.onclick=()=>{const o=pega(b.dataset.agWa);mensagemCliente(o,'Confirmar instalação',textoAgenda(o))});
   app.querySelectorAll('[data-ag-ok]').forEach(b=>b.onclick=()=>concluirOS(pega(b.dataset.agOk)));
   app.querySelectorAll('[data-ag-novo]').forEach(b=>b.onclick=()=>agendar(pega(b.dataset.agNovo)));
 }
+// Histórico de OS: todas as OS e instalações com data até hoje ou já concluídas, por mês, com busca e filtro de tipo.
+const histOS=()=>{const h=hojeISO();return S.orcamentos.filter(o=>o.agenda&&o.agenda.data&&o.status!=='recusado'&&(o.status==='concluido'||o.agenda.fim||o.agenda.data<h)).sort((a,b)=>(b.agenda.data+(b.agenda.hora||'')).localeCompare(a.agenda.data+(a.agenda.hora||'')))};
+function vAgHist(app){const todos=histOS(),tipos=[['','Todas'],['inst','Instalações'],...Object.entries(OS_TIPOS).filter(([k])=>k!=='instalacao')];let pag=30;
+  const tipoDe=o=>o.tipo!=='os'||o.osTipo==='instalacao'?'inst':o.osTipo;
+  const estado=o=>{const g=o.agenda;return o.status==='concluido'?['Concluída','ok']:g.fim&&g.continua?['Dia encerrado · continua','']:g.fim?['Finalizada','ok']:g.inicio?['Não finalizada','bad']:['Não iniciada','bad']};
+  app.innerHTML=`<div class="row" style="justify-content:space-between"><button class="btn ghost" id="ah_volta">${svg(UI.back)}Agenda</button></div>
+    <div><div class="eyebrow">${todos.length} ordens de serviço</div><h1 class="h1">OS antigas</h1></div>
+    <div class="field"><label for="ah_q" class="sr-only">Buscar</label><input id="ah_q" type="search" placeholder="Buscar por cliente, número, endereço ou motivo" value="${esc(ui.agHq||'')}"></div>
+    <div class="chips" id="ah_t">${tipos.map(([k,l])=>`<button class="chip" data-aht="${k}" aria-pressed="${(ui.agHt||'')===k}">${esc(l)}</button>`).join('')}</div>
+    <div id="ah_ls"></div>`;
+  const pinta=()=>{const q=normNome(ui.agHq||''),t=ui.agHt||'';
+    const ls=todos.filter(o=>(!t||tipoDe(o)===t)&&(!q||normNome([cliNome(o),nOrc(o.numero),o.numero,o.titulo,o.motivo,o.agenda.endereco,osTipoNome(o),o.agenda.relatorio,o.agenda.tecnico].join(' ')).includes(q)));
+    let html='',mesA='';ls.slice(0,pag).forEach(o=>{const g=o.agenda,ym=g.data.slice(0,7);if(ym!==mesA){html+=`${mesA?'</div>':''}<h2 class="h2" style="margin:14px 0 8px">${esc(mesNomeFin(ym))}</h2><div class="list">`;mesA=ym}
+      const [st,cl]=estado(o),fo=g.fotos||{},nf=(fo.antes||[]).length+(fo.depois||[]).length,v=calc(o).total;
+      html+=`<div class="li" data-ahos="${o.id}" tabindex="0" role="button"><div><div class="t">${esc(cliNome(o))}${o.contDia?` <span class="pill">Dia ${o.contDia}</span>`:''}</div>
+        <div class="d">${dataBR(g.data)}${g.hora?' às '+esc(g.hora):''} · ${o.tipo==='os'?esc(osTipoNome(o)):'Instalação'} · Nº ${nOrc(o.numero)}${o.tipo!=='os'&&o.titulo?' · '+esc(o.titulo):''}</div>
+        ${o.motivo?`<div class="d">${esc(o.motivo)}</div>`:''}<div class="d">${nf?`📷 ${nf} foto${nf>1?'s':''} · `:''}${g.assCli?'✍️ assinada · ':''}${g.relatorio?'📝 relatório':''}</div></div>
+        <div class="r"><span class="pill ${cl?'fx-'+cl:''}">${st}</span>${v>0?`<span class="num">${money(v)}</span><span class="hint">${o.pgto?'pago':'a receber'}</span>`:''}</div></div>`});
+    if(mesA)html+='</div>';
+    app.querySelector('#ah_ls').innerHTML=(ls.length?html:`<div class="empty"><b>Nenhuma OS encontrada</b><span class="muted">Tente buscar de outro jeito.</span></div>`)+(ls.length>pag?`<button class="btn" id="ah_mais" style="margin-top:12px">Mostrar mais (${ls.length-pag})</button>`:'');
+    app.querySelectorAll('[data-ahos]').forEach(x=>{x.onclick=()=>go('os',{id:x.dataset.ahos});x.onkeydown=e=>{if(e.key==='Enter')x.click()}});
+    const m=app.querySelector('#ah_mais');if(m)m.onclick=()=>{pag+=30;pinta()}};
+  pinta();app.querySelector('#ah_q').addEventListener('input',e=>{ui.agHq=e.target.value;pag=30;pinta()});
+  app.querySelectorAll('[data-aht]').forEach(b=>b.onclick=()=>{ui.agHt=b.dataset.aht;app.querySelectorAll('[data-aht]').forEach(x=>x.setAttribute('aria-pressed',x===b));pag=30;pinta()});
+  app.querySelector('#ah_volta').onclick=()=>{ui.agHist=false;render();scrollTo(0,0)}}
 /* ---------- Impostos ---------- */
 // Valores e prazos de referência. O valor certo de cada guia é sempre o do PGMEI.
 const SAL_MIN={2019:998,2020:1045,2021:1100,2022:1212,2023:1302,2024:1412,2025:1518,2026:1621};
